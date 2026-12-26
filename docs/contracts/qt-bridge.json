@@ -1,0 +1,306 @@
+{
+  "version": 1,
+  "description": "Contrat unique du pont JSON Go <-> Qt de Relai. Source de generation de helper/cmd/ts3plugin/qt_contract_generated.go, qt/qt_contract_generated.h et qt/stream_options_generated.h.",
+  "commands": [
+    { "name": "list_sources" },
+    { "name": "hardware_codecs" },
+    { "name": "video_info" },
+    { "name": "stream_stats" },
+    { "name": "watch", "payload": "id" },
+    { "name": "leave" },
+    { "name": "set_sound", "payload": "sound" },
+    { "name": "set_volume", "payload": "volume" },
+    { "name": "set_options", "payload": "options" },
+    { "name": "share", "payload": "share" },
+    { "name": "stop_share" },
+    { "name": "toggle_pause" },
+    { "name": "update_stream", "payload": "updateStream" },
+    { "name": "accept", "payload": "id" },
+    { "name": "deny", "payload": "id" }
+  ],
+  "streamOptions": {
+    "resolutionLabels": {
+      "720p": "720p",
+      "1080p": "1080p",
+      "1440p": "1440p",
+      "2160p": "2160p",
+      "480p": "480p",
+      "360p": "360p",
+      "source": "Source"
+    },
+    "codecLabels": {
+      "vp8": "VP8",
+      "vp9": "VP9",
+      "av1": "AV1",
+      "h264": "H264"
+    },
+    "accessibilityLabels": {
+      "1": "Publique",
+      "2": "Contacts",
+      "3": "Privé"
+    }
+  },
+  "messages": {
+    "state": {
+      "goName": "qtState",
+      "generateGo": true,
+      "cppName": "State",
+      "fields": [
+        { "json": "connected", "go": "Connected", "type": "bool" },
+        { "json": "selfClientId", "go": "SelfClientID", "type": "uint16", "omitempty": true },
+        { "json": "streams", "go": "Streams", "type": "array", "items": "streamItem", "goType": "[]native.StreamItem" },
+        { "json": "requests", "go": "Requests", "type": "array", "items": "requestItem", "goType": "[]native.RequestItem" },
+        { "json": "lastStream", "go": "LastStream", "type": "object", "ref": "lastStream", "goType": "*config.LastStream", "omitempty": true },
+        { "json": "playStreamStartSound", "go": "PlayStreamStartSound", "type": "bool" },
+        { "json": "playStreamStopSound", "go": "PlayStreamStopSound", "type": "bool" },
+        { "json": "streamStartSoundFile", "go": "StreamStartSoundFile", "type": "string" },
+        { "json": "streamStopSoundFile", "go": "StreamStopSoundFile", "type": "string" },
+        { "json": "soundBank", "go": "SoundBank", "type": "array", "items": "string", "omitempty": true },
+        { "json": "viewingId", "go": "ViewingID", "type": "string" },
+        { "json": "viewName", "go": "ViewName", "type": "string" },
+        { "json": "viewStatus", "go": "ViewStatus", "type": "string" },
+        { "json": "publishActive", "go": "PublishActive", "type": "bool" },
+        { "json": "publishPaused", "go": "PublishPaused", "type": "bool" },
+        { "json": "publishStartedAt", "go": "PublishStartedAt", "type": "int64" },
+        { "json": "publishStatus", "go": "PublishStatus", "type": "string" },
+        { "json": "publishName", "go": "PublishName", "type": "string" },
+        { "json": "publishAccessibility", "go": "PublishAccessibility", "type": "int" },
+        { "json": "publishViewerLimit", "go": "PublishViewerLimit", "type": "int" },
+        { "json": "publishBitrate", "go": "PublishBitrate", "type": "int" },
+        { "json": "publishFps", "go": "PublishFPS", "type": "int" },
+        { "json": "publishResolution", "go": "PublishResolution", "type": "string" },
+        { "json": "publishCodec", "go": "PublishCodec", "type": "string" },
+        { "json": "publishHardware", "go": "PublishHardware", "type": "bool" },
+        { "json": "publishAudio", "go": "PublishAudio", "type": "bool" },
+        { "json": "publishViewers", "go": "PublishViewers", "type": "array", "items": "string" },
+        { "json": "publishDebug", "go": "PublishDebug", "type": "bool" },
+        { "json": "audioMuted", "go": "AudioMuted", "type": "bool" },
+        { "json": "shareAudioDefault", "go": "ShareAudioDefault", "type": "bool" },
+        { "json": "excludeTeamSpeak", "go": "ExcludeTeamSpeak", "type": "bool" },
+        { "json": "volume", "go": "Volume", "type": "int" },
+        { "json": "language", "go": "Language", "type": "string" }
+      ]
+    },
+    "streamItem": {
+      "generateGo": false,
+      "cppName": "StreamItem",
+      "fields": [
+        { "json": "id", "type": "string" },
+        { "json": "label", "type": "string" },
+        { "json": "name", "type": "string" },
+        { "json": "clientId", "type": "uint16" },
+        { "json": "streamer", "type": "string" },
+        { "json": "accessibility", "type": "int" }
+      ]
+    },
+    "requestItem": {
+      "generateGo": false,
+      "cppName": "RequestItem",
+      "fields": [
+        { "json": "id", "type": "string" },
+        { "json": "label", "type": "string" }
+      ]
+    },
+    "lastStream": {
+      "generateGo": false,
+      "cppName": "LastStream",
+      "fields": [
+        { "json": "name", "type": "string" },
+        { "json": "resolution", "type": "string" },
+        { "json": "fps", "type": "int" },
+        { "json": "videoCodec", "type": "string" },
+        { "json": "hardware", "type": "bool" },
+        { "json": "bitrate", "type": "int" },
+        { "json": "audioBitrateKbps", "type": "int" },
+        { "json": "accessibility", "type": "int" },
+        { "json": "viewerLimit", "type": "int" },
+        { "json": "audio", "type": "bool" },
+        { "json": "audioMode", "type": "string" },
+        { "json": "masterVolume", "type": "int" },
+        { "json": "hideCursor", "type": "bool" },
+        { "json": "debug", "type": "bool" }
+      ]
+    },
+    "captureSource": {
+      "generateGo": false,
+      "cppName": "CaptureSource",
+      "fields": [
+        { "json": "kind", "type": "string" },
+        { "json": "title", "type": "string" },
+        { "json": "name", "type": "string" },
+        { "json": "left", "type": "int" },
+        { "json": "top", "type": "int" },
+        { "json": "width", "type": "int" },
+        { "json": "height", "type": "int" },
+        { "json": "hideCursor", "type": "bool" }
+      ]
+    },
+    "monitorOption": {
+      "generateGo": false,
+      "cppName": "MonitorOption",
+      "fields": [
+        { "json": "label", "type": "string" },
+        { "json": "source", "type": "object", "ref": "captureSource" }
+      ]
+    },
+    "publishAudioApp": {
+      "generateGo": false,
+      "cppName": "PublishAudioApp",
+      "fields": [
+        { "json": "pid", "type": "uint32" },
+        { "json": "name", "type": "string" },
+        { "json": "volume", "type": "int" }
+      ]
+    },
+    "sourceApp": {
+      "goName": "qtSourceApp",
+      "generateGo": true,
+      "cppName": "SourceApp",
+      "fields": [
+        { "json": "pid", "go": "PID", "type": "uint32" },
+        { "json": "name", "go": "Name", "type": "string" }
+      ]
+    },
+    "sources": {
+      "goName": "qtSources",
+      "generateGo": true,
+      "cppName": "Sources",
+      "fields": [
+        { "json": "monitors", "go": "Monitors", "type": "array", "items": "monitorOption", "goType": "[]desktop.MonitorOption" },
+        { "json": "windows", "go": "Windows", "type": "array", "items": "string" },
+        { "json": "cameras", "go": "Cameras", "type": "array", "items": "string" },
+        { "json": "audioApps", "go": "AudioApps", "type": "array", "items": "sourceApp", "goType": "[]qtSourceApp" },
+        { "json": "hardwareCodecs", "go": "HardwareCodecs", "type": "map", "goType": "map[string]string" },
+        { "json": "hardwarePending", "go": "HardwarePending", "type": "bool" }
+      ]
+    },
+    "id": {
+      "goName": "qtIDCmd",
+      "generateGo": true,
+      "cppName": "IdPayload",
+      "fields": [
+        { "json": "id", "go": "ID", "type": "string" }
+      ]
+    },
+    "sound": {
+      "goName": "qtSoundCmd",
+      "generateGo": true,
+      "cppName": "SoundPayload",
+      "fields": [
+        { "json": "on", "go": "On", "type": "bool" }
+      ]
+    },
+    "volume": {
+      "goName": "qtVolumeCmd",
+      "generateGo": true,
+      "cppName": "VolumePayload",
+      "fields": [
+        { "json": "volume", "go": "Volume", "type": "int" }
+      ]
+    },
+    "options": {
+      "goName": "qtOptionsCmd",
+      "generateGo": true,
+      "cppName": "OptionsPayload",
+      "fields": [
+        { "json": "shareAudio", "go": "ShareAudio", "type": "bool" },
+        { "json": "excludeTeamSpeak", "go": "ExcludeTeamSpeak", "type": "bool" },
+        { "json": "playStreamStartSound", "go": "PlayStreamStartSound", "type": "bool", "goPointer": true },
+        { "json": "playStreamStopSound", "go": "PlayStreamStopSound", "type": "bool", "goPointer": true },
+        { "json": "streamStartSoundFile", "go": "StreamStartSoundFile", "type": "string", "goPointer": true },
+        { "json": "streamStopSoundFile", "go": "StreamStopSoundFile", "type": "string", "goPointer": true },
+        { "json": "language", "go": "Language", "type": "string", "goPointer": true }
+      ]
+    },
+    "share": {
+      "goName": "qtShareCmd",
+      "generateGo": true,
+      "cppName": "SharePayload",
+      "fields": [
+        { "json": "name", "go": "Name", "type": "string" },
+        { "json": "source", "go": "Source", "type": "object", "ref": "captureSource", "goType": "media.CaptureSource" },
+        { "json": "resolution", "go": "Resolution", "type": "string" },
+        { "json": "fps", "go": "FPS", "type": "int" },
+        { "json": "videoCodec", "go": "VideoCodec", "type": "string" },
+        { "json": "hardware", "go": "Hardware", "type": "bool" },
+        { "json": "bitrate", "go": "Bitrate", "type": "int" },
+        { "json": "audioBitrateKbps", "go": "AudioBitrateKbps", "type": "int" },
+        { "json": "accessibility", "go": "Accessibility", "type": "int" },
+        { "json": "viewerLimit", "go": "ViewerLimit", "type": "int" },
+        { "json": "audio", "go": "Audio", "type": "bool" },
+        { "json": "audioMode", "go": "AudioMode", "type": "string" },
+        { "json": "masterVolume", "go": "MasterVolume", "type": "int" },
+        { "json": "audioApps", "go": "AudioApps", "type": "array", "items": "publishAudioApp", "goType": "[]media.PublishAudioApp" },
+        { "json": "debug", "go": "Debug", "type": "bool" }
+      ]
+    },
+    "updateStream": {
+      "goName": "qtUpdateStreamCmd",
+      "generateGo": true,
+      "cppName": "UpdateStreamPayload",
+      "fields": [
+        { "json": "name", "go": "Name", "type": "string" },
+        { "json": "accessibility", "go": "Accessibility", "type": "int" },
+        { "json": "viewerLimit", "go": "ViewerLimit", "type": "int" },
+        { "json": "bitrate", "go": "Bitrate", "type": "int" },
+        { "json": "fps", "go": "FPS", "type": "int" },
+        { "json": "resolution", "go": "Resolution", "type": "string" },
+        { "json": "debug", "go": "Debug", "type": "bool", "goPointer": true }
+      ]
+    },
+    "videoInfo": {
+      "generateGo": false,
+      "cppName": "VideoInfo",
+      "fields": [
+        { "json": "decoder", "type": "string" },
+        { "json": "tlsVersion", "type": "string" },
+        { "json": "bitrateKbps", "type": "float64" },
+        { "json": "packetLossPct", "type": "float64" },
+        { "json": "frameTimeAvgMs", "type": "float64" },
+        { "json": "frameTimeJitterMs", "type": "float64" },
+        { "json": "retransmitPct", "type": "float64" },
+        { "json": "decodeTimeMs", "type": "float64" },
+        { "json": "packetsReceived", "type": "uint64" },
+        { "json": "bytesReceived", "type": "uint64" },
+        { "json": "packetsRetransmitted", "type": "uint64" },
+        { "json": "bytesRetransmitted", "type": "uint64" }
+      ]
+    },
+    "publishStats": {
+      "generateGo": false,
+      "cppName": "PublishStats",
+      "fields": [
+        { "json": "active", "type": "bool" },
+        { "json": "fps", "type": "int" },
+        { "json": "bitrate", "type": "int" },
+        { "json": "codec", "type": "string" },
+        { "json": "backend", "type": "string" },
+        { "json": "samples", "type": "array", "items": "publishStatsSample" }
+      ]
+    },
+    "publishStatsSample": {
+      "generateGo": false,
+      "cppName": "PublishStatsSample",
+      "fields": [
+        { "json": "t", "type": "int64" },
+        { "json": "captured", "type": "uint64" },
+        { "json": "encoded", "type": "uint64" },
+        { "json": "sent", "type": "uint64" },
+        { "json": "paused", "type": "uint64" },
+        { "json": "dropped", "type": "uint64" },
+        { "json": "bnw", "type": "uint64" },
+        { "json": "skipped", "type": "uint64" },
+        { "json": "audio", "type": "uint64" },
+        { "json": "viewed", "type": "uint64" },
+        { "json": "peers", "type": "int" },
+        { "json": "pending", "type": "int" },
+        { "json": "capturedTotal", "type": "uint64" },
+        { "json": "encodedTotal", "type": "uint64" },
+        { "json": "sentTotal", "type": "uint64" },
+        { "json": "sentBytesTotal", "type": "uint64" },
+        { "json": "bitrateKbps", "type": "float64" },
+        { "json": "frameTimeMs", "type": "float64" }
+      ]
+    }
+  }
+}

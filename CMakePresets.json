@@ -1,0 +1,72 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "windows",
+      "displayName": "Windows x64 MSVC + Qt 5.15.2",
+      "binaryDir": "${sourceDir}/build/cmake",
+      "architecture": "x64",
+      "cacheVariables": {
+        "CMAKE_PREFIX_PATH": "${sourceDir}/tools/qt/5.15.2/msvc2019_64"
+      }
+    },
+    {
+      "name": "windows-nmake",
+      "displayName": "Windows x64 MSVC + Qt 5.15.2 (NMake)",
+      "generator": "NMake Makefiles",
+      "binaryDir": "${sourceDir}/build/cmake-nmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_PREFIX_PATH": "${sourceDir}/tools/qt/5.15.2/msvc2019_64"
+      }
+    },
+    {
+      "name": "windows-asan",
+      "displayName": "Windows x64 MSVC + Qt 5.15.2 ASan (tests et relai-audio)",
+      "generator": "NMake Makefiles",
+      "binaryDir": "${sourceDir}/build/asan",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_PREFIX_PATH": "${sourceDir}/tools/qt/5.15.2/msvc2019_64",
+        "RELAI_ENABLE_ASAN": "ON",
+        "RELAI_BUILD_PLUGIN": "OFF"
+      }
+    },
+    {
+      "name": "windows-analyze",
+      "displayName": "Windows x64 MSVC + Qt 5.15.2 analyse statique /analyze",
+      "generator": "NMake Makefiles",
+      "binaryDir": "${sourceDir}/build/analyze",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_PREFIX_PATH": "${sourceDir}/tools/qt/5.15.2/msvc2019_64",
+        "RELAI_ENABLE_ANALYZE": "ON",
+        "RELAI_BUILD_PLUGIN": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows",
+      "configurePreset": "windows",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-nmake",
+      "configurePreset": "windows-nmake"
+    },
+    {
+      "name": "windows-asan",
+      "configurePreset": "windows-asan"
+    },
+    {
+      "name": "windows-analyze",
+      "configurePreset": "windows-analyze"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+<RCC>
+  <qresource prefix="/i18n">
+    <file alias="fr.json">i18n/fr.json</file>
+    <file alias="en.json">i18n/en.json</file>
+    <file alias="es.json">i18n/es.json</file>
+    <file alias="zh.json">i18n/zh.json</file>
+    <file alias="ru.json">i18n/ru.json</file>
+  </qresource>
+</RCC>

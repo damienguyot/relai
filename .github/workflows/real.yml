@@ -1,0 +1,66 @@
+name: Validation reelle
+
+on:
+  workflow_dispatch:
+    inputs:
+      soak_seconds:
+        description: Duree du soak publication/arret (secondes)
+        required: false
+        default: "60"
+
+permissions:
+  contents: read
+
+jobs:
+  real-local:
+    name: Windows reel (audio muet, TURN local, GPU, soak)
+    runs-on: [self-hosted, windows, relai-real]
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Prepare dependencies
+        run: scripts\fetch-deps.bat
+
+      - name: Build complet
+        run: scripts\relai.bat build
+
+      - name: Validation autonome (ffmpeg, PCM synthetique, TURN local, soak)
+        run: scripts\relai.bat test-real
+        env:
+          RELAI_REAL_SOAK_SECONDS: ${{ inputs.soak_seconds }}
+
+      - name: Validation WASAPI reelle sans son audible
+        run: scripts\relai.bat test-real audio
+
+      - name: Validation NVENC et pipeline natif
+        run: scripts\relai.bat test-real gpu
+
+  real-ts3:
+    name: Windows TS3/TS6 reel (plugin + spectateur Go/Pion)
+    runs-on: [self-hosted, windows, windows-ts3]
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: cmd
+    env:
+      RELAI_TEST_TS3_EXE: ${{ vars.RELAI_TEST_TS3_EXE }}
+      RELAI_TEST_TS3_PROFILE: ${{ vars.RELAI_TEST_TS3_PROFILE }}
+      RELAI_TEST_SERVER: ${{ secrets.RELAI_TEST_SERVER }}
+      RELAI_TEST_TS3_URI: ${{ secrets.RELAI_TEST_TS3_URI }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Prepare dependencies
+        run: scripts\fetch-deps.bat
+
+      - name: Build complet
+        run: scripts\relai.bat build
+
+      - name: Parcours publication TS3 et visionnage Go/Pion
+        run: scripts\relai.bat test-real ts3

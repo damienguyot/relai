@@ -1,0 +1,20 @@
+# binaires et artefacts generes
+vendor/
+refs/
+tools/
+runtime/
+logs/
+dist/
+node_modules/
+__pycache__/
+*.pyc
+
+# builds
+helper/bin/
+plugin/build/
+plugin/audio/build/
+qt/build/
+build/
+
+*.log
+*.pid

@@ -1,0 +1,53 @@
+﻿version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    - copyloopvar
+    - dupl
+    - errcheck
+    - errorlint
+    - gocritic
+    - gosec
+    - govet
+    - ineffassign
+    - intrange
+    - nilerr
+    - perfsprint
+    - prealloc
+    - staticcheck
+    - unconvert
+    - unparam
+    - unused
+    - usestdlibvars
+    - wastedassign
+  settings:
+    dupl:
+      threshold: 180
+    gosec:
+      # Conversions entieres volontaires (reinterpretation PCM/RTP/IVF), chemins
+      # d'outils locaux controles, bornes verifiees manuellement, wrappers Win32
+      # audites (syscall/unsafe) : ces categories sont revues a la main.
+      excludes:
+        - G103
+        - G115
+        - G204
+        - G304
+        - G602
+        - G703
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - dupl
+          - gosec
+          - prealloc
+          - unparam
+
+formatters:
+  enable:
+    - gofmt

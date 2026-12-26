@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows (format, lint, tests, Qt, build)
+    runs-on: windows-2025
+    env:
+      RELAI_CMAKE_PRESET: windows-nmake
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: helper/go.mod
+          cache: true
+          cache-dependency-path: helper/go.sum
+
+      - name: Setup Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.13.15"
+
+      - name: Prepare directories
+        shell: pwsh
+        run: New-Item -ItemType Directory -Force -Path tools, refs, helper\bin | Out-Null
+
+      - name: Cache toolchains, SDK and linter
+        id: cache-deps
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            tools/qt
+            tools/w64devkit
+            tools/cmake
+            tools/clang-format.exe
+            tools/golangci-lint
+            refs/ts3client-pluginsdk
+          key: ${{ runner.os }}-relai-ci-v4-qt5152-clang12-cmake331-go127
+
+      - name: Install locked Python tools
+        run: 'python -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r .github\requirements-ci.txt'
+
+      - name: Install clang-format 12
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "tools\clang-format.exe")) {
+            python -c "import pathlib, shutil, sysconfig; src = pathlib.Path(sysconfig.get_path('purelib')) / 'clang_format' / 'data' / 'bin' / 'clang-format.exe'; dst = pathlib.Path('tools') / 'clang-format.exe'; dst.parent.mkdir(exist_ok=True); shutil.copy2(src, dst)"
+          }
+          & tools\clang-format.exe --version
+
+      - name: Install Qt 5.15.2
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "tools\qt\5.15.2\msvc2019_64\lib\Qt5Core.lib")) {
+            python -m aqt install-qt windows desktop 5.15.2 win64_msvc2019_64 -O tools\qt
+          }
+          if (-not (Test-Path "tools\qt\5.15.2\msvc2019_64\lib\Qt5Core.lib")) {
+            throw "Qt 5.15.2 introuvable apres installation"
+          }
+
+      - name: Fetch project dependencies
+        run: scripts\fetch-deps.bat
+
+      - name: Check all
+        run: scripts\relai.bat check
+
+      - name: Upload build artifact
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: relai-windows
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            dist/relai/relai.dll
+            dist/relai/relai-qt.dll
+            dist/relai/relai/relai-audio.exe
+            dist/relai/relai/ffmpeg.exe
+            dist/relai/relai/relai-video.dll
+            dist/relai/relai/stream-*.mp3
+            dist/relai/install.bat
+            dist/relai/README.txt
