@@ -115,6 +115,8 @@ Les octets RTP reçus d'un pair distant traversent les dépacketiseurs Pion, l'a
 - FFmpeg : `-max_alloc 128M`, `-threads 1` ;
 - H.264 : liste blanche des types NAL, rejet des start codes imbriqués, reprise sur IDR après un trou ;
 - VP8/VP9/AV1 : abandon de la trame incomplète et demande d'image clé (PLI).
+- Signalisation WebRTC : les messages d'un expéditeur non spectateur accepté sont ignorés avant analyse JSON ; les files de réponses et candidats précoces, les candidats par spectateur et les candidats de visionnage sont bornés (64 pairs, 32 candidats en attente, 64 acceptés, SDP 16 Kio, candidat 2048 octets).
+- Pistes distantes : une seule piste vidéo et une seule piste audio sont admises par session de visionnage, ce qui borne le nombre de décodeurs `ffmpeg.exe` lancés par un éditeur.
 
 Les dimensions et tailles sont revalidées côté C++ avant toute allocation ou copie `QImage`.
 
