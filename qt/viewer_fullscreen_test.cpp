@@ -160,6 +160,35 @@ int main(int argc, char** argv) {
         auto* tabBar0 = page->page()->findChild<QTabBar*>(QStringLiteral("relaiStreamTabBar"));
         check(tabBar0 && tabBar0->count() == 2 && tabBar0->tabText(1) == QStringLiteral("streamer1: Flux test"),
               "titre d'onglet stream = pseudo TeamSpeak + titre");
+        const QString htmlName = QStringLiteral("<img src=\"file:///\\\\partage/inject\">");
+        QJsonObject hostile = state;
+        hostile[QStringLiteral("viewingId")] = QStringLiteral("s2");
+        hostile[QStringLiteral("streams")] = QJsonArray{
+            QJsonObject{{QStringLiteral("id"), QStringLiteral("s2")},
+                        {QStringLiteral("name"), htmlName},
+                        {QStringLiteral("clientId"), 26},
+                        {QStringLiteral("streamer"), QStringLiteral("mallory")}},
+        };
+        updateStreamPage(page, hostile);
+        QCoreApplication::processEvents();
+        auto* bar = page->page()->findChild<QTabBar*>(QStringLiteral("relaiStreamTabBar"));
+        const QString createdTip = bar && bar->count() > 2 ? bar->tabToolTip(2) : QString();
+        check(createdTip.contains(QStringLiteral("&lt;img")) && !createdTip.contains(QStringLiteral("<img")),
+              "infobulle d'onglet stream : HTML du titre echappe a la creation");
+        hostile[QStringLiteral("streams")] = QJsonArray{
+            QJsonObject{{QStringLiteral("id"), QStringLiteral("s2")},
+                        {QStringLiteral("name"), QStringLiteral("<b>x</b>")},
+                        {QStringLiteral("clientId"), 26},
+                        {QStringLiteral("streamer"), QStringLiteral("mallory")}},
+        };
+        updateStreamPage(page, hostile);
+        QCoreApplication::processEvents();
+        const QString updatedTip = bar && bar->count() > 2 ? bar->tabToolTip(2) : QString();
+        check(updatedTip.contains(QStringLiteral("&lt;b&gt;")) && !updatedTip.contains(QStringLiteral("<b>")),
+              "infobulle d'onglet stream : HTML du titre echappe a la mise a jour");
+        updateStreamPage(page, state);
+        page->closeStreamTabById(QStringLiteral("s2"));
+        QCoreApplication::processEvents();
         auto* list0 = page->page()->findChild<QListWidget*>(QStringLiteral("relaiStreamList"));
         check(list0 && list0->count() == 1 && list0->item(0)->text() == QStringLiteral("streamer1: Flux test"),
               "titre dans la liste des streams = pseudo + nom (comme l'onglet)");

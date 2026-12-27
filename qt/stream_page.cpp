@@ -380,7 +380,7 @@ void StreamPageUi::ensureStreamTab(const QString& id, const QString& label, bool
         stack_->addWidget(tab.page);
         updatingTabs_ = true;
         idx = tabs_->addTab(makeTabIcon(QStringLiteral("stream"), theme_), tab.title);
-        tabs_->setTabToolTip(idx, tab.title);
+        tabs_->setTabToolTip(idx, tab.title.toHtmlEscaped());
         updatingTabs_ = false;
         streamTabs_.append(tab);
     } else if (!label.isEmpty()) {
@@ -389,7 +389,7 @@ void StreamPageUi::ensureStreamTab(const QString& id, const QString& label, bool
             streamTabs_[si].title = label;
             const QSignalBlocker blocker(tabs_);
             tabs_->setTabText(idx, label);
-            tabs_->setTabToolTip(idx, label);
+            tabs_->setTabToolTip(idx, label.toHtmlEscaped());
         }
     }
     const int si = streamTabIndexForId(id);
@@ -683,7 +683,7 @@ void StreamPageUi::applyState(const QJsonObject& state) {
             if (tabIdx > 0) {
                 const QSignalBlocker blocker(tabs_);
                 tabs_->setTabText(tabIdx, title);
-                tabs_->setTabToolTip(tabIdx, title);
+                tabs_->setTabToolTip(tabIdx, title.toHtmlEscaped());
             }
         }
     }
