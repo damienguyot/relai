@@ -32,7 +32,9 @@ Relai brings all the screen sharing features and controls found in TeamSpeak 6 i
 
 ## Installation
 
-Close TeamSpeak 3 before installing the plugin.
+*Smart App Control* may prevent launch because of unsigned DLL hooks. If blocking occurs, you will need to disable *Smart App Control*.
+<br>
+
 
 **Manually**: download `relai.zip` from the [releases](https://github.com/damienguyot/relai/releases) page, extract the whole archive content into `%APPDATA%\TS3Client\plugins`, then restart TeamSpeak 3.
 

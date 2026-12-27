@@ -32,7 +32,9 @@ Relai 将 TeamSpeak 6 的屏幕共享功能与控制完整集成到 TeamSpeak 3 
 
 ## 安装
 
-安装插件前请先关闭 TeamSpeak 3。
+*Smart App Control* 可能因未签名的 DLL 钩子而阻止启动。如果发生阻止，您需要禁用 *Smart App Control*。
+<br>
+
 
 **手动安装**：从 [releases](https://github.com/damienguyot/relai/releases) 页面下载 `relai.zip`，将压缩包全部内容解压到 `%APPDATA%\TS3Client\plugins`，然后重启 TeamSpeak 3。
 

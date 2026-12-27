@@ -32,7 +32,9 @@ Relai переносит все функции и элементы управл�
 
 ## Установка
 
-Перед установкой плагина закройте TeamSpeak 3.
+*Smart App Control* может блокировать запуск из-за неподписанных DLL-хуков. Если блокировка возникла, потребуется отключить *Smart App Control*.
+<br>
+
 
 **Вручную**: скачайте `relai.zip` со страницы [releases](https://github.com/damienguyot/relai/releases), распакуйте всё содержимое архива в `%APPDATA%\TS3Client\plugins`, затем перезапустите TeamSpeak 3.
 
