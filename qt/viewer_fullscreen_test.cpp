@@ -566,8 +566,7 @@ int main(int argc, char** argv) {
     QCoreApplication::processEvents();
     {
         QJsonObject hostileStatus = state;
-        hostileStatus[QStringLiteral("publishStatus")] =
-            QStringLiteral("Echec : <b>html_status</b>");
+        hostileStatus[QStringLiteral("publishStatus")] = QStringLiteral("Echec : <b>html_status</b>");
         updateStreamPage(page, hostileStatus);
         QCoreApplication::processEvents();
         int statusLabels = 0;
@@ -579,8 +578,7 @@ int main(int argc, char** argv) {
             if (label->textFormat() != Qt::PlainText)
                 allPlain = false;
         }
-        check(statusLabels >= 2 && allPlain,
-              "statuts de publication distants : QLabel en texte brut (pas de HTML)");
+        check(statusLabels >= 2 && allPlain, "statuts de publication distants : QLabel en texte brut (pas de HTML)");
         updateStreamPage(page, state);
         QCoreApplication::processEvents();
     }
