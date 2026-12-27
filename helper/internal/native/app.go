@@ -109,6 +109,7 @@ type App struct {
 	viewStreamID   string
 	viewPeer       uint16
 	viewName       string
+	viewReady      bool
 }
 
 func toMediaICEServers(in []config.ICEServer) []media.ICEServer {

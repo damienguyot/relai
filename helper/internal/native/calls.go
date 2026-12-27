@@ -211,6 +211,7 @@ func (a *App) callWatch(p protocol.WatchPayload) (protocol.WatchData, error) {
 	a.viewStreamID = p.ID
 	a.viewPeer = publisher
 	a.viewName = st.Name
+	a.viewReady = false
 	a.mu.Unlock()
 	line := buildCommand("joinstreamrequest",
 		[2]string{"id", p.ID},
@@ -232,6 +233,11 @@ func (a *App) callWatch(p protocol.WatchPayload) (protocol.WatchData, error) {
 	select {
 	case res := <-waiter:
 		if res.err != nil {
+			a.mu.Lock()
+			if a.viewStreamID == p.ID {
+				a.clearViewStateLocked()
+			}
+			a.mu.Unlock()
 			return protocol.WatchData{}, res.err
 		}
 		name := res.name
@@ -243,11 +249,17 @@ func (a *App) callWatch(p protocol.WatchPayload) (protocol.WatchData, error) {
 		if name != "" {
 			st.Name = name
 		}
+		if a.viewStreamID == p.ID {
+			a.viewReady = true
+		}
 		a.mu.Unlock()
 		return protocol.WatchData{ID: p.ID, Offer: res.offer, Stream: st}, nil
 	case <-timer.C:
 		a.mu.Lock()
 		delete(a.watchWait, p.ID)
+		if a.viewStreamID == p.ID {
+			a.clearViewStateLocked()
+		}
 		a.mu.Unlock()
 		a.cancelJoinRequest(p.ID, publisher)
 		return protocol.WatchData{}, errors.New("demande de visionnage sans reponse")

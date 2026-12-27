@@ -16,6 +16,7 @@ func (a *App) clearViewStateLocked() string {
 	a.viewStreamID = ""
 	a.viewPeer = 0
 	a.viewName = ""
+	a.viewReady = false
 	return id
 }
 
