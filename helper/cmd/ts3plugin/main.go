@@ -56,7 +56,11 @@ var (
 
 func setupLogger(dataDir string) {
 	path := filepath.Join(dataDir, "plugin.log")
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	flags := os.O_CREATE | os.O_WRONLY | os.O_APPEND
+	if st, err := os.Stat(path); err == nil && st.Size() >= pluginLogMaxBytes {
+		flags = os.O_CREATE | os.O_WRONLY | os.O_TRUNC
+	}
+	f, err := os.OpenFile(path, flags, 0o600)
 	if err == nil {
 		logFile = f
 	} else {
@@ -64,7 +68,7 @@ func setupLogger(dataDir string) {
 	}
 	w := io.Discard
 	if f != nil {
-		w = f
+		w = newCappedLogWriter(f, pluginLogMaxBytes)
 	}
 	verboseLogging.Store(debugEnabled)
 	h := slog.NewTextHandler(w, &slog.HandlerOptions{Level: slog.LevelDebug})
