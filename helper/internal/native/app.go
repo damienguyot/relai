@@ -406,12 +406,15 @@ func (a *App) onNotificationWithRC(name string, params map[string]string) {
 		return
 	}
 	// La map de parsing peut etre reutilisee au paquet suivant : les notes
-	// conservees pour la commande en attente en prennent une copie.
-	note := make(map[string]string, len(params))
-	for k, v := range params {
-		note[k] = v
+	// conservees pour la commande en attente en prennent une copie, dans une
+	// borne fixe (une seule note suffit a resoudre setupstream).
+	if len(p.notes) < maxPendingCommandNotes {
+		note := make(map[string]string, len(params))
+		for k, v := range params {
+			note[k] = v
+		}
+		p.notes = append(p.notes, note)
 	}
-	p.notes = append(p.notes, note)
 	if isResolved(p) {
 		delete(a.pending, uint32(rc))
 		ch := p.ch
