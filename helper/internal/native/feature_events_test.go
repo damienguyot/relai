@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 
 	"relai/helper/internal/config"
 	"relai/helper/internal/media"
@@ -196,6 +197,52 @@ func TestOnAcceptAndDenyLocalPending(t *testing.T) {
 	a.OnPacket("notifyjoinstreamrequest id=st-1 clid=9 msg=encore is_remove=1")
 	a.OnAccept("absent")
 	_ = fs
+}
+
+// acceptRetentionHost simule un moteur media sans publication active : le
+// refus asynchrone n'efface pas les demandes cote App, ce qui isole la
+// comptabilisation des acceptations en cours.
+type acceptRetentionHost struct{ media.Host }
+
+func (acceptRetentionHost) DenyRequest(protocol.DenyPayload) error { return nil }
+
+func TestPublicViewerLimitCountsPendingAcceptances(t *testing.T) {
+	a, fs := newTestApp(t)
+	oldMedia := a.media
+	t.Cleanup(oldMedia.Close)
+	a.media = media.New(media.Options{Host: acceptRetentionHost{}, Logger: testNativeLogger(), NoNetwork: true})
+	if _, err := a.callPublishStart(protocol.PublishPayload{Name: "demo", Accessibility: 1, ViewerLimit: 1}); err != nil {
+		t.Fatal(err)
+	}
+	a.OnPacket("notifyjoinstreamrequest id=st-1 clid=9 msg=premier is_remove=0")
+	a.OnPacket("notifyjoinstreamrequest id=st-1 clid=10 msg=second is_remove=0")
+	a.mu.Lock()
+	reserved := 0
+	secondReserved := false
+	for _, jr := range a.joinLook {
+		if jr.slotReserved {
+			reserved++
+			if jr.viewer.ClientID == 10 {
+				secondReserved = true
+			}
+		}
+	}
+	count := a.publishViewerCountLocked()
+	active := len(a.pubPeers)
+	pending := len(a.joinReqs)
+	a.mu.Unlock()
+	if reserved != 1 || count != 1 || active != 0 || pending != 0 || secondReserved {
+		t.Fatalf("reservation=%d count=%d actifs=%d attente=%d second=%v", reserved, count, active, pending, secondReserved)
+	}
+	deadline := time.Now().Add(time.Second)
+	for time.Now().Before(deadline) {
+		line := fs.hasLine("respondjoinstreamrequest ")
+		if strings.Contains(line, "clid=10") && strings.Contains(line, "decision=0") {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatalf("refus automatique du spectateur au-dela de la limite non envoye: %q", fs.hasLine("respondjoinstreamrequest "))
 }
 
 func TestCallPublishStartValidationAndReviewErrors(t *testing.T) {

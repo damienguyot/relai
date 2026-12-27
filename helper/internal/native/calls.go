@@ -112,6 +112,9 @@ func (a *App) callAccept(p protocol.AcceptPayload) (protocol.AcceptData, error) 
 	viewerClid := jr.viewer.ClientID
 	a.mu.Unlock()
 	if streamID == "" || viewerClid == 0 {
+		a.mu.Lock()
+		delete(a.joinLook, p.RequestID)
+		a.mu.Unlock()
 		return protocol.AcceptData{}, errors.New("demande invalide")
 	}
 	line := buildCommand("respondjoinstreamrequest",

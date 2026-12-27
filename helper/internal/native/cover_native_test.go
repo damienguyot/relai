@@ -273,6 +273,11 @@ func TestCoverCallsAcceptCandidateWatchAndAnswer(t *testing.T) {
 	if _, err := a.callAccept(protocol.AcceptPayload{RequestID: "bad"}); err == nil {
 		t.Fatal("acceptRequest invalide doit echouer")
 	}
+	a.mu.Lock()
+	if _, ok := a.joinLook["bad"]; ok {
+		t.Fatal("demande invalide non nettoyee")
+	}
+	a.mu.Unlock()
 	// Echec d'envoi de respondjoinstreamrequest : erreur propagee et entree supprimee.
 	fail := New(Options{
 		Logger:      testNativeLogger(),
@@ -283,7 +288,7 @@ func TestCoverCallsAcceptCandidateWatchAndAnswer(t *testing.T) {
 	fail.OnConnected(1)
 	fail.mu.Lock()
 	fail.pubStreamID = "st"
-	fail.joinLook["r1"] = joinReq{streamID: "st", viewer: protocol.Viewer{ClientID: 7}}
+	fail.joinLook["r1"] = joinReq{streamID: "st", viewer: protocol.Viewer{ClientID: 7}, slotReserved: true}
 	fail.mu.Unlock()
 	if _, err := fail.callAccept(protocol.AcceptPayload{RequestID: "r1", Offer: "o"}); err == nil {
 		t.Fatal("acceptRequest doit propager l'erreur d'envoi")
@@ -291,6 +296,9 @@ func TestCoverCallsAcceptCandidateWatchAndAnswer(t *testing.T) {
 	fail.mu.Lock()
 	if _, ok := fail.joinLook["r1"]; ok {
 		t.Fatal("joinLook non nettoye apres echec")
+	}
+	if count := fail.publishViewerCountLocked(); count != 0 {
+		t.Fatalf("reservation non liberee apres echec: %d", count)
 	}
 	fail.mu.Unlock()
 
