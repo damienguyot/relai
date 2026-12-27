@@ -78,13 +78,16 @@ func (m *Manager) Watch(id, name string) {
 	m.viewID = id
 	m.viewName = name
 	m.viewStatus = "Demande envoyee..."
+	m.viewGen++
+	gen := m.viewGen
+	m.viewOfferPending = false
 	m.mu.Unlock()
 	m.clearFrame(false)
 	if old != nil {
 		go m.closeViewSession(old, true)
 	}
 	m.onChange()
-	go m.runWatch(id, name)
+	go m.runWatch(id, name, gen)
 }
 
 func (m *Manager) setViewError(id string, err error) {
@@ -97,7 +100,7 @@ func (m *Manager) setViewError(id string, err error) {
 	m.onChange()
 }
 
-func (m *Manager) runWatch(id, name string) {
+func (m *Manager) runWatch(id, name string, gen uint64) {
 	wd, err := m.opt.Host.Watch(protocol.WatchPayload{ID: id, Message: ""})
 	if err != nil {
 		m.setViewError(id, err)
@@ -112,13 +115,17 @@ func (m *Manager) runWatch(id, name string) {
 		return
 	}
 	m.mu.Lock()
-	if m.viewID != id {
+	if m.viewGen != gen || m.viewID != id {
 		m.mu.Unlock()
 		m.closeViewSession(sess, true)
 		return
 	}
+	previous := m.view
 	pending := m.attachViewLocked(sess, name, "Connexion...")
 	m.mu.Unlock()
+	if previous != nil && previous != sess {
+		go m.closeViewSession(previous, true)
+	}
 	for _, c := range pending {
 		m.addViewCandidate(sess, c)
 	}
@@ -258,17 +265,22 @@ func (m *Manager) sendViewCandidate(s *viewSession, ci stream.IceCandidate) {
 // OnViewOffer traite une offre de renégociation envoyee par l'editeur pendant
 // le visionnage : l'ancienne session est remplacee par une nouvelle qui repond
 // a cette offre (le client TS6 officiel retente ainsi quand ICE n'aboutit pas).
+// Une seule renégociation est admise à la fois : sans cette borne, un editeur
+// peut lancer autant de PeerConnections/goroutines/decodeurs qu'il envoie
+// d'offres et les sessions ecrasees ne sont jamais fermees.
 func (m *Manager) OnViewOffer(id, offer string) {
-	if offer == "" {
+	if offer == "" || len(offer) > maxSignalingSDPBytes {
 		return
 	}
 	m.mu.Lock()
-	old := m.view
-	name := m.viewName
-	if m.viewID != id {
+	if m.viewID != id || m.viewOfferPending {
 		m.mu.Unlock()
 		return
 	}
+	m.viewOfferPending = true
+	gen := m.viewGen
+	name := m.viewName
+	old := m.view
 	m.view = nil
 	m.viewStatus = "Renegociation..."
 	m.mu.Unlock()
@@ -278,18 +290,26 @@ func (m *Manager) OnViewOffer(id, offer string) {
 	m.logger.Info("vue offre de renégociation", "id", id)
 	go func() {
 		sess, err := m.startView(id, name, offer)
+		m.mu.Lock()
+		if gen != m.viewGen || m.viewID != id {
+			m.mu.Unlock()
+			if sess != nil {
+				m.closeViewSession(sess, true)
+			}
+			return
+		}
+		m.viewOfferPending = false
 		if err != nil {
+			m.mu.Unlock()
 			m.setViewError(id, err)
 			return
 		}
-		m.mu.Lock()
-		if m.viewID != id {
-			m.mu.Unlock()
-			m.closeViewSession(sess, true)
-			return
-		}
+		previous := m.view
 		pending := m.attachViewLocked(sess, name, "Connexion...")
 		m.mu.Unlock()
+		if previous != nil && previous != sess {
+			go m.closeViewSession(previous, true)
+		}
 		for _, c := range pending {
 			m.addViewCandidate(sess, c)
 		}
@@ -344,12 +364,23 @@ func (m *Manager) OnViewCandidate(id string, c stream.IceCandidate) {
 func (m *Manager) OnViewClosed(id, cause string) {
 	m.mu.Lock()
 	v := m.view
-	if v != nil && v.id == id {
+	switch {
+	case v != nil && v.id == id:
 		m.view = nil
 		m.viewStatus = "Le partage est termine"
 		m.viewName = ""
 		m.viewID = ""
-	} else {
+		m.viewGen++
+		m.viewOfferPending = false
+	case m.viewID == id:
+		v = nil
+		m.view = nil
+		m.viewStatus = "Le partage est termine"
+		m.viewName = ""
+		m.viewID = ""
+		m.viewGen++
+		m.viewOfferPending = false
+	default:
 		v = nil
 	}
 	delete(m.pendingCands, id)

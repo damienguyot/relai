@@ -488,7 +488,10 @@ func (a *App) onStreamSignaling(params map[string]string) {
 		a.mu.Unlock()
 		return
 	}
-	isView := id == a.viewStreamID && sender == a.viewPeer
+	// Une offre de renégociation n'est admise qu'après l'acceptation de la
+	// demande de visionnage : pendant l'attente de notifyrespondjoinstreamrequest
+	// ou après un refus, un editeur ne doit pas pouvoir ouvrir une session media.
+	isView := id == a.viewStreamID && sender == a.viewPeer && a.viewReady
 	a.mu.Unlock()
 	if !isPub && !isView {
 		return

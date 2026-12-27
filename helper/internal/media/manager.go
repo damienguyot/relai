@@ -121,29 +121,31 @@ type Manager struct {
 	ffOnce   sync.Once
 	pionLogs logging.LoggerFactory
 
-	mu             sync.Mutex
-	view           *viewSession
-	viewID         string
-	viewName       string
-	viewStatus     string
-	pendingCands   map[string][]stream.IceCandidate
-	pub            *pubSession
-	pubOpts        PublishOptions
-	pubPaused      atomic.Bool
-	earlyAnswers   map[string]string
-	earlyCands     map[string][]stream.IceCandidate
-	pubActive      bool
-	pubStartedAt   int64
-	pubStatus      string
-	pubStarting    bool
-	pubStartCancel context.CancelFunc
-	pubStopDone    chan struct{}
-	audioMuted     atomic.Bool
-	audioVolume    atomic.Int32
-	framesIn       atomic.Uint64
-	framesOut      atomic.Uint64
-	frameMu        sync.RWMutex
-	frame          *Frame
+	mu               sync.Mutex
+	view             *viewSession
+	viewID           string
+	viewName         string
+	viewStatus       string
+	viewGen          uint64
+	viewOfferPending bool
+	pendingCands     map[string][]stream.IceCandidate
+	pub              *pubSession
+	pubOpts          PublishOptions
+	pubPaused        atomic.Bool
+	earlyAnswers     map[string]string
+	earlyCands       map[string][]stream.IceCandidate
+	pubActive        bool
+	pubStartedAt     int64
+	pubStatus        string
+	pubStarting      bool
+	pubStartCancel   context.CancelFunc
+	pubStopDone      chan struct{}
+	audioMuted       atomic.Bool
+	audioVolume      atomic.Int32
+	framesIn         atomic.Uint64
+	framesOut        atomic.Uint64
+	frameMu          sync.RWMutex
+	frame            *Frame
 }
 
 func New(opt Options) *Manager {

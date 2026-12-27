@@ -30,12 +30,15 @@ func (m *Manager) detachPublishLocked() *pubSession {
 }
 
 // detachViewLocked detache la session de visionnage et efface sa projection.
+// Incrementer viewGen invalide toute negociation ou tout Watch encore en vol.
 func (m *Manager) detachViewLocked() *viewSession {
 	v := m.view
 	m.view = nil
 	m.viewID = ""
 	m.viewName = ""
 	m.viewStatus = ""
+	m.viewGen++
+	m.viewOfferPending = false
 	return v
 }
 
