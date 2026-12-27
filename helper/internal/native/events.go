@@ -265,7 +265,9 @@ func (a *App) onClientUpdated(params map[string]string) {
 	}
 	if v == "0" {
 		a.mu.Lock()
-		a.streaming[clid] = false
+		if _, known := a.streaming[clid]; known || len(a.streaming) < maxTrackedClients {
+			a.streaming[clid] = false
+		}
 		delete(a.asked, clid)
 		changed, closedViewID := a.dropStreamsForClientLocked(clid)
 		a.mu.Unlock()
