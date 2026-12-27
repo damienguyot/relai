@@ -372,8 +372,9 @@ func (a *App) onErrorLine(params map[string]string) {
 		return
 	}
 	p.hasErr = true
-	if id := params["id"]; id != "" && id != "0" {
-		p.err = fmt.Errorf("erreur TS6 %s: %s", id, params["msg"])
+	if id := truncateUTF8Bytes(params["id"], maxRemoteIDBytes); id != "" && id != "0" {
+		msg := truncateUTF8Bytes(params["msg"], maxRemoteMessageLen)
+		p.err = fmt.Errorf("erreur TS6 %s: %s", id, msg)
 	}
 	if isResolved(p) {
 		delete(a.pending, uint32(rc))

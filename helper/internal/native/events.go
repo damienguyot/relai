@@ -451,9 +451,13 @@ func (a *App) onRespondJoin(params map[string]string) {
 	name := a.streams[id].Name
 	offer := params["offer"]
 	decision := params["decision"]
-	msg := params["msg"]
+	msg := truncateUTF8Bytes(params["msg"], maxRemoteMessageLen)
 	a.mu.Unlock()
 	if decision == "1" && offer != "" {
+		if len(offer) > maxWatchOfferBytes {
+			ch <- watchResult{err: fmt.Errorf("offre SDP initiale trop grande (%d octets)", len(offer))}
+			return
+		}
 		ch <- watchResult{offer: offer, name: name}
 		return
 	}

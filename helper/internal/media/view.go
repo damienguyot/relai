@@ -135,6 +135,9 @@ func (m *Manager) runWatch(id, name string, gen uint64) {
 var viewAnswerGatherTimeout = 2 * time.Second
 
 func (m *Manager) startView(id, name, offer string) (*viewSession, error) {
+	if len(offer) > maxSignalingSDPBytes {
+		return nil, fmt.Errorf("offre SDP initiale trop grande (%d octets)", len(offer))
+	}
 	pc, err := m.newViewPC()
 	if err != nil {
 		return nil, err

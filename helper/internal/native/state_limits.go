@@ -17,6 +17,8 @@ const (
 	maxRemoteStreamNameLen = 512
 	maxRemoteNicknameLen   = 256
 	maxJoinMessageLen      = 1024
+	maxRemoteMessageLen    = 1024
+	maxWatchOfferBytes     = 16 << 10
 	// Charge utile JSON maximale d'une notification streamsignaling.
 	maxSignalingJSONBytes = 64 << 10
 	// Au-dela de cette taille de ligne, les valeurs stockees sont clonees
