@@ -456,11 +456,41 @@ type signalArgs struct {
 	Offer  string `json:"offer"`
 }
 
+// isAcceptedPublishViewerLocked indique si le client TS6 correspond a un
+// spectateur deja accepte, ou en cours d'acceptation (creneau reserve). Le
+// serveur relaie streamsignaling sans controler l'expediteur : ignorer les
+// autres empeche un tiers de remplir les files de signalisation du partage.
+func (a *App) isAcceptedPublishViewerLocked(clid uint16) bool {
+	if clid == 0 {
+		return false
+	}
+	if _, ok := a.pubPeers[fmt.Sprintf("c%d", clid)]; ok {
+		return true
+	}
+	for _, jr := range a.joinLook {
+		if jr.slotReserved && jr.viewer.ClientID == clid {
+			return true
+		}
+	}
+	return false
+}
+
 func (a *App) onStreamSignaling(params map[string]string) {
 	id := params["id"]
 	sender := atoiU16(params["clid"])
 	raw := params["json"]
 	if id == "" || raw == "" {
+		return
+	}
+	a.mu.Lock()
+	isPub := id == a.pubStreamID
+	if isPub && !a.isAcceptedPublishViewerLocked(sender) {
+		a.mu.Unlock()
+		return
+	}
+	isView := id == a.viewStreamID && sender == a.viewPeer
+	a.mu.Unlock()
+	if !isPub && !isView {
 		return
 	}
 	var msg struct {
@@ -470,10 +500,6 @@ func (a *App) onStreamSignaling(params map[string]string) {
 	if err := json.Unmarshal([]byte(raw), &msg); err != nil {
 		return
 	}
-	a.mu.Lock()
-	isPub := id == a.pubStreamID
-	isView := id == a.viewStreamID && sender == a.viewPeer
-	a.mu.Unlock()
 	if isPub {
 		peerID := fmt.Sprintf("c%d", sender)
 		switch msg.Cmd {

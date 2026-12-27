@@ -173,24 +173,42 @@ func (m *Manager) OnPublishAnswer(peerID, sdp string) {
 	if peer == nil {
 		m.mu.Lock()
 		if m.pub != nil {
-			m.earlyAnswers[peerID] = sdp
+			m.storeEarlyAnswerLocked(peerID, sdp)
 		}
 		m.mu.Unlock()
 		return
 	}
+	peer.mu.Lock()
+	if peer.answerPending || peer.remoteSet {
+		peer.mu.Unlock()
+		return
+	}
+	peer.answerPending = true
+	pc := peer.pc
+	peer.mu.Unlock()
+	if pc == nil {
+		peer.mu.Lock()
+		peer.answerPending = false
+		peer.mu.Unlock()
+		return
+	}
 	go func() {
-		if err := peer.pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeAnswer, SDP: sdp}); err != nil {
+		if err := pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeAnswer, SDP: sdp}); err != nil {
+			peer.mu.Lock()
+			peer.answerPending = false
+			peer.mu.Unlock()
 			m.logger.Warn("reponse SDP editeur", "err", err)
 			return
 		}
 		m.logger.Info("partage answer applique", "peer", peerID, "candidats_inline", strings.Contains(sdp, "a=candidate:"))
 		peer.mu.Lock()
 		peer.remoteSet = true
+		peer.answerPending = false
 		q := peer.remoteQ
 		peer.remoteQ = nil
 		peer.mu.Unlock()
 		for _, c := range q {
-			_ = peer.pc.AddICECandidate(c)
+			_ = pc.AddICECandidate(c)
 		}
 	}()
 }
@@ -201,19 +219,28 @@ func (m *Manager) OnPublishCandidate(peerID string, c stream.IceCandidate) {
 	if peer == nil {
 		m.mu.Lock()
 		if m.pub != nil {
-			m.earlyCands[peerID] = append(m.earlyCands[peerID], c)
+			m.appendEarlyCandidateLocked(peerID, c)
 		}
 		m.mu.Unlock()
 		return
 	}
 	peer.mu.Lock()
 	if !peer.remoteSet {
-		peer.remoteQ = append(peer.remoteQ, streamToPion(c))
+		if len(peer.remoteQ) < maxPendingIceCandidates && peer.candidateCount < maxAcceptedIceCandidates && validSignalingCandidate(c) {
+			peer.candidateCount++
+			peer.remoteQ = append(peer.remoteQ, streamToPion(c))
+		}
 		peer.mu.Unlock()
 		return
 	}
+	if peer.candidateCount >= maxAcceptedIceCandidates || !validSignalingCandidate(c) {
+		peer.mu.Unlock()
+		return
+	}
+	peer.candidateCount++
+	pc := peer.pc
 	peer.mu.Unlock()
-	_ = addIce(peer.pc, c)
+	_ = addIce(pc, c)
 }
 
 func (m *Manager) OnPublishViewerClosed(peerID string) {

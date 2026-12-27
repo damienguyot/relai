@@ -36,6 +36,8 @@ type viewSession struct {
 	vproc   *childProc
 	audio   *audioPlayback
 	metrics *viewMetrics
+
+	remoteCandidates int
 }
 
 // Watch demande a regarder un flux. Asynchrone : l'etat est dans Snapshot().
@@ -117,7 +119,9 @@ func (m *Manager) startView(id, name, offer string) (*viewSession, error) {
 		// on le met en attente, il part apres l'envoi de la reponse.
 		s.mu.Lock()
 		if !s.answerSent {
-			s.localPending = append(s.localPending, ci)
+			if len(s.localPending) < maxPendingIceCandidates {
+				s.localPending = append(s.localPending, ci)
+			}
 			s.mu.Unlock()
 			return
 		}
@@ -273,14 +277,19 @@ func (m *Manager) addViewCandidate(s *viewSession, c stream.IceCandidate) {
 	remote := s.remote
 	var target *viewSession
 	if pc != nil && remote {
+		if s.remoteCandidates >= maxAcceptedIceCandidates || !validSignalingCandidate(c) {
+			s.mu.Unlock()
+			return
+		}
+		s.remoteCandidates++
 		target = s
-	} else {
+	} else if validSignalingCandidate(c) && len(s.pending) < maxPendingIceCandidates {
 		s.pending = append(s.pending, c)
 	}
 	s.mu.Unlock()
 	if target != nil {
 		m.logger.Info("vue candidat distant", "id", s.id, "cand", c.Candidate)
-		if err := addIce(target.pc, c); err != nil {
+		if err := addIce(pc, c); err != nil {
 			m.logger.Warn("ajout candidat distant", "id", s.id, "err", err)
 		}
 	}
@@ -302,7 +311,7 @@ func (m *Manager) OnViewCandidate(id string, c stream.IceCandidate) {
 		return
 	}
 	m.logger.Info("vue candidat distant en attente", "id", id, "cand", c.Candidate)
-	m.pendingCands[id] = append(m.pendingCands[id], c)
+	m.appendPendingViewCandidateLocked(id, c)
 	m.mu.Unlock()
 }
 
