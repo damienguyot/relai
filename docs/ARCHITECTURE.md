@@ -117,6 +117,10 @@ Les octets RTP reçus d'un pair distant traversent les dépacketiseurs Pion, l'a
 - VP8/VP9/AV1 : abandon de la trame incomplète et demande d'image clé (PLI).
 - Signalisation WebRTC : les messages d'un expéditeur non spectateur accepté sont ignorés avant analyse JSON ; les files de réponses et candidats précoces, les candidats par spectateur et les candidats de visionnage sont bornés (64 pairs, 32 candidats en attente, 64 acceptés, SDP 16 Kio, candidat 2048 octets).
 - Pistes distantes : une seule piste vidéo et une seule piste audio sont admises par session de visionnage, ce qui borne le nombre de décodeurs `ffmpeg.exe` lancés par un éditeur.
+- Renégociation de visionnage : une seule renégociation est en vol à la fois, les sessions remplacées sont fermées, une offre n'est admise qu'après acceptation de la demande (`viewReady`) et les offres dépassant 16 Kio sont ignorées.
+- Notifications TS6 : l'état natif est plafonné (256 flux, 2048 clients, 256 demandes en attente, noms/messages tronqués) et la découverte `requeststreaminfo` est bornée par le nombre de clients suivis.
+- Lecture audio : un échec d'ouverture du décodeur Opus ou de la sortie audio ne relance pas `ffmpeg.exe` à chaque paquet RTP.
+- `plugin.log` est plafonné à 4 Mio (`helper/cmd/ts3plugin/log_limit.go`) et les statuts de publication distants sont affichés en texte brut dans les `QLabel` Qt.
 
 Les dimensions et tailles sont revalidées côté C++ avant toute allocation ou copie `QImage`.
 
