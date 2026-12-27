@@ -163,6 +163,7 @@ func pumpAudioEncodeReader(src io.Reader, ff *childProc, emit func(packet []byte
 type audioPlayback struct {
 	mu      sync.Mutex
 	started bool
+	failed  bool
 	closed  bool
 	ogg     *oggWriter
 	ff      *childProc
@@ -180,21 +181,24 @@ func newAudioPlayback(volume *atomic.Int32) *audioPlayback {
 func (a *audioPlayback) writePacket(ctx context.Context, ffmpeg string, packet []byte) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.closed {
+	if a.closed || a.failed {
 		return
 	}
 	if !a.started {
 		ff, err := startOpusDecode(ctx, ffmpeg)
 		if err != nil {
+			a.failed = true
 			return
 		}
 		pl, err := openAudioPlayer()
 		if err != nil {
+			a.failed = true
 			ff.stop()
 			return
 		}
 		o := newOggWriter(ff.stdin)
 		if err := o.writeOpusHeader(); err != nil {
+			a.failed = true
 			ff.stop()
 			pl.Close()
 			return
