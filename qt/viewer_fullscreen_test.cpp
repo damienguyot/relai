@@ -161,9 +161,11 @@ int main(int argc, char** argv) {
         check(tabBar0 && tabBar0->count() == 2 && tabBar0->tabText(1) == QStringLiteral("streamer1: Flux test"),
               "titre d'onglet stream = pseudo TeamSpeak + titre");
         const QString htmlName = QStringLiteral("<img src=\"file:///\\\\partage/inject\">");
+        const QJsonObject s1Stream = state.value(QStringLiteral("streams")).toArray().at(0).toObject();
         QJsonObject hostile = state;
         hostile[QStringLiteral("viewingId")] = QStringLiteral("s2");
         hostile[QStringLiteral("streams")] = QJsonArray{
+            s1Stream,
             QJsonObject{{QStringLiteral("id"), QStringLiteral("s2")},
                         {QStringLiteral("name"), htmlName},
                         {QStringLiteral("clientId"), 26},
@@ -176,6 +178,7 @@ int main(int argc, char** argv) {
         check(createdTip.contains(QStringLiteral("&lt;img")) && !createdTip.contains(QStringLiteral("<img")),
               "infobulle d'onglet stream : HTML du titre echappe a la creation");
         hostile[QStringLiteral("streams")] = QJsonArray{
+            s1Stream,
             QJsonObject{{QStringLiteral("id"), QStringLiteral("s2")},
                         {QStringLiteral("name"), QStringLiteral("<b>x</b>")},
                         {QStringLiteral("clientId"), 26},
@@ -188,6 +191,7 @@ int main(int argc, char** argv) {
               "infobulle d'onglet stream : HTML du titre echappe a la mise a jour");
         updateStreamPage(page, state);
         page->closeStreamTabById(QStringLiteral("s2"));
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
         QCoreApplication::processEvents();
         auto* list0 = page->page()->findChild<QListWidget*>(QStringLiteral("relaiStreamList"));
         check(list0 && list0->count() == 1 && list0->item(0)->text() == QStringLiteral("streamer1: Flux test"),
