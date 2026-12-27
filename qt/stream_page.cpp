@@ -71,6 +71,7 @@ QWidget* StreamPageUi::buildPage(QWidget* parent) {
 
     publishStatusLabel_ = new QLabel(tabRow);
     publishStatusLabel_->setObjectName("relaiStreamMuted");
+    publishStatusLabel_->setTextFormat(Qt::PlainText);
     publishStatusLabel_->hide();
     shareBtn_ = new QPushButton(trText("Commencer un stream"), tabRow);
     pauseBtn_ = new QPushButton(trText("Mettre le stream en pause"), tabRow);
