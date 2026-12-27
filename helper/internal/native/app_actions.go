@@ -187,7 +187,10 @@ func (a *App) OnAccept(reqID string) {
 	if ok {
 		delete(a.joinReqs, reqID)
 		a.removeJoinOrder(reqID)
-		if look, exists := a.joinLook[reqID]; exists {
+		if a.publishViewerCountLocked() >= maxPublishViewers {
+			delete(a.joinLook, reqID)
+			ok = false
+		} else if look, exists := a.joinLook[reqID]; exists {
 			look.slotReserved = true
 			a.joinLook[reqID] = look
 		}

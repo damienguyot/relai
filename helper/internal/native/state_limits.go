@@ -13,6 +13,9 @@ const (
 	maxTrackedStreams      = 256
 	maxTrackedClients      = 2048
 	maxPendingJoinRequests = 256
+	// Plafond dur de spectateurs simultanes d'un partage local, au-dessus de la
+	// limite produit maximale (1000) : borne les PeerConnections et goroutines.
+	maxPublishViewers = 1024
 	maxRemoteIDBytes       = 256
 	maxRemoteStreamNameLen = 512
 	maxRemoteNicknameLen   = 256

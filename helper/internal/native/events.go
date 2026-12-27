@@ -350,7 +350,7 @@ func (a *App) onJoinRequest(params map[string]string) {
 		a.mu.Unlock()
 		return
 	}
-	if len(a.joinLook) >= maxPendingJoinRequests {
+	if len(a.joinLook) >= maxPendingJoinRequests || a.publishViewerCountLocked() >= maxPublishViewers {
 		a.mu.Unlock()
 		return
 	}

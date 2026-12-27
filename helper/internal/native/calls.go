@@ -110,6 +110,11 @@ func (a *App) callAccept(p protocol.AcceptPayload) (protocol.AcceptData, error) 
 		streamID = jr.streamID
 	}
 	viewerClid := jr.viewer.ClientID
+	if len(a.pubPeers) >= maxPublishViewers || a.publishViewerCountLocked() > maxPublishViewers {
+		delete(a.joinLook, p.RequestID)
+		a.mu.Unlock()
+		return protocol.AcceptData{}, errors.New("limite de spectateurs atteinte")
+	}
 	a.mu.Unlock()
 	if streamID == "" || viewerClid == 0 {
 		a.mu.Lock()
