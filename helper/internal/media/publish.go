@@ -62,6 +62,10 @@ type pubPeer struct {
 	localQ    []stream.IceCandidate
 	remoteQ   []webrtc.ICECandidateInit
 	remoteSet bool
+	// answerPending et candidateCount bornent les reponses et candidats
+	// distants acceptes pour un meme spectateur.
+	answerPending bool
+	candidateCount int
 }
 
 // StartPublish demarre capture + encodage + annonce du flux. Asynchrone.
