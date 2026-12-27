@@ -64,7 +64,7 @@ type pubPeer struct {
 	remoteSet bool
 	// answerPending et candidateCount bornent les reponses et candidats
 	// distants acceptes pour un meme spectateur.
-	answerPending bool
+	answerPending  bool
 	candidateCount int
 }
 
