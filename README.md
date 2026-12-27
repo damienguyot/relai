@@ -32,7 +32,8 @@ Relai permet d'intégrer toutes les fonctions et contrôles liés aux partages d
 
 ## Installation
 
-Fermer TeamSpeak 3 avant d'installer le plugin.
+*Smart App Control* peut empêcher le lancement en raison des hooks DLL non signés. Si le blocage survient, vous devrez désactiver *Smart App Control*.
+<br>
 
 
 **Manuellement** : télécharger `relai.zip` depuis la page des [releases](https://github.com/damienguyot/relai/releases), extraire tout le contenu de l'archive dans `%APPDATA%\TS3Client\plugins`  , puis relancer TeamSpeak 3.

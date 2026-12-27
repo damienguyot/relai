@@ -32,7 +32,9 @@ Relai integra todas las funciones y controles de compartición de pantalla de Te
 
 ## Instalación
 
-Cierre TeamSpeak 3 antes de instalar el plugin.
+*Smart App Control* puede impedir el inicio debido a ganchos DLL sin firmar. Si se produce el bloqueo, deberá desactivar *Smart App Control*.
+<br>
+
 
 **Manualmente**: descarga `relai.zip` desde la página de [releases](https://github.com/damienguyot/relai/releases), extrae todo el contenido del archivo en `%APPDATA%\TS3Client\plugins` y reinicia TeamSpeak 3.
 
