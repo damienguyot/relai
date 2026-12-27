@@ -39,7 +39,7 @@ func (a *App) callPublishStart(p protocol.PublishPayload) (protocol.PublishData,
 	}
 	params := notes[0]
 	info := a.infoFrom(params, protocol.Stream{})
-	if info.ID == "" {
+	if info.ID == "" || len(info.ID) > maxRemoteIDBytes {
 		return protocol.PublishData{}, errors.New("flux sans identifiant")
 	}
 	a.mu.Lock()
