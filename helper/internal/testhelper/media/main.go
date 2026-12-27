@@ -42,6 +42,12 @@ func run() int {
 	case "ffmpeg-ordered-restart":
 		return runOrderedRestart()
 	case "ffmpeg-decode":
+		if eventFile := os.Getenv("RELAI_TEST_EVENT_FILE"); eventFile != "" {
+			if f, err := os.OpenFile(eventFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
+				_, _ = fmt.Fprintf(f, "decode %d\n", os.Getpid())
+				_ = f.Close()
+			}
+		}
 		bmp := buildTestBMP()
 		writeAll(bmp)
 		writeAll(bmp)

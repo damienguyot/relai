@@ -28,10 +28,22 @@ func (m *Manager) handleViewTrack(s *viewSession, track mediaRTPTrack) {
 	mime := track.Codec().MimeType
 	switch mime {
 	case webrtc.MimeTypeH264:
+		if !s.admitTrack(mime) {
+			m.logger.Info("piste ignoree", "mime", mime, "raison", "limite")
+			return
+		}
 		m.handleViewVideo(s, track)
 	case webrtc.MimeTypeVP8, webrtc.MimeTypeVP9, webrtc.MimeTypeAV1:
+		if !s.admitTrack(mime) {
+			m.logger.Info("piste ignoree", "mime", mime, "raison", "limite")
+			return
+		}
 		m.handleViewIVFVideo(s, track)
 	case webrtc.MimeTypeOpus:
+		if !s.admitTrack(mime) {
+			m.logger.Info("piste ignoree", "mime", mime, "raison", "limite")
+			return
+		}
 		m.handleViewAudio(s, track)
 	default:
 		m.logger.Info("piste ignoree", "mime", mime)

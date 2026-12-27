@@ -37,7 +37,33 @@ type viewSession struct {
 	audio   *audioPlayback
 	metrics *viewMetrics
 
+	videoTracks      int
+	audioTracks      int
 	remoteCandidates int
+}
+
+// admitTrack limite le nombre de decodeurs distants lances pour un visionnage :
+// un editeur malveillant peut offrir plusieurs pistes video/audio dans son SDP
+// et faire demarrer un processus ffmpeg par piste.
+func (s *viewSession) admitTrack(mime string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch mime {
+	case webrtc.MimeTypeH264, webrtc.MimeTypeVP8, webrtc.MimeTypeVP9, webrtc.MimeTypeAV1:
+		if s.videoTracks >= 1 {
+			return false
+		}
+		s.videoTracks++
+		return true
+	case webrtc.MimeTypeOpus:
+		if s.audioTracks >= 1 {
+			return false
+		}
+		s.audioTracks++
+		return true
+	default:
+		return false
+	}
 }
 
 // Watch demande a regarder un flux. Asynchrone : l'etat est dans Snapshot().
