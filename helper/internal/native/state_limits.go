@@ -1,6 +1,9 @@
 package native
 
-import "unicode/utf8"
+import (
+	"strings"
+	"unicode/utf8"
+)
 
 // Bornes de l'etat natif alimente par les notifications du serveur TS6.
 // Un serveur hostile peut annoncer un nombre arbitraire de flux, de clients
@@ -14,6 +17,9 @@ const (
 	maxRemoteStreamNameLen = 512
 	maxRemoteNicknameLen   = 256
 	maxJoinMessageLen      = 1024
+	// Au-dela de cette taille de ligne, les valeurs stockees sont clonees
+	// pour ne pas retenir la charge utile complete via une sous-chaine Go.
+	maxStoredLineBytes = 4096
 )
 
 // truncateUTF8Bytes coupe s a max octets sans casser un caractere UTF-8.
@@ -26,4 +32,13 @@ func truncateUTF8Bytes(s string, max int) string {
 		i--
 	}
 	return s[:i]
+}
+
+// cloneParamValues detache les valeurs d'une ligne de notification volumineuse
+// de son tampon d'origine : sans cela, conserver un pseudo ou un nom court
+// retiendrait toute la charge utile jusqu'a sa suppression de l'etat.
+func cloneParamValues(params map[string]string) {
+	for k, v := range params {
+		params[k] = strings.Clone(v)
+	}
 }

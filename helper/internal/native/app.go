@@ -317,6 +317,10 @@ func (a *App) OnPacket(payload string) {
 func (a *App) onLine(ws *packetWorkspace, line string) {
 	rec, rest, more := nextRecord(line)
 	name, params := parseLineInto(ws.maps[0], rec)
+	largeLine := len(line) > maxStoredLineBytes
+	if largeLine {
+		cloneParamValues(params)
+	}
 	if name == "error" {
 		a.onErrorLine(params)
 		return
@@ -338,6 +342,9 @@ func (a *App) onLine(ws *packetWorkspace, line string) {
 			continue
 		}
 		rp := parseParamsInto(ws.maps[nextIdx], rec)
+		if largeLine {
+			cloneParamValues(rp)
+		}
 		for k, v := range prev {
 			if _, ok := rp[k]; !ok {
 				rp[k] = v
