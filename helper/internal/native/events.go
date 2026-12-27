@@ -345,8 +345,11 @@ func (a *App) onJoinRequest(params map[string]string) {
 		message:   params["msg"],
 		requestID: reqID,
 	}
+	action := joinDecision(a.pubAccess, a.pubViewerLimit, a.publishViewerCountLocked())
+	if action == joinAccept {
+		jr.slotReserved = true
+	}
 	a.joinLook[reqID] = jr
-	action := joinDecision(a.pubAccess, a.pubViewerLimit, len(a.pubPeers))
 	if action == joinPending {
 		a.joinReqs[reqID] = jr
 		a.joinOrder = append(a.joinOrder, reqID)
@@ -374,6 +377,19 @@ const (
 	joinAccept
 	joinDeny
 )
+
+// publishViewerCountLocked compte les spectateurs deja connectes et les
+// acceptations en cours (creneau reserve dans joinLook) afin d'appliquer la
+// limite sans fenetre de course entre demandes simultanees.
+func (a *App) publishViewerCountLocked() int {
+	count := len(a.pubPeers)
+	for _, jr := range a.joinLook {
+		if jr.slotReserved {
+			count++
+		}
+	}
+	return count
+}
 
 // joinDecision reproduit la politique du client TS6 officiel : un flux Public
 // accepte automatiquement les spectateurs tant que la limite n'est pas

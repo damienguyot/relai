@@ -60,6 +60,10 @@ type joinReq struct {
 	viewer    protocol.Viewer
 	message   string
 	requestID string
+	// slotReserved compte ce spectateur dans la limite de spectateurs des
+	// l'acceptation, avant son ajout a pubPeers, pour que des demandes
+	// simultanees ne depassent pas la limite.
+	slotReserved bool
 }
 
 type watchResult struct {

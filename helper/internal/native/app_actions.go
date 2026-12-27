@@ -187,6 +187,10 @@ func (a *App) OnAccept(reqID string) {
 	if ok {
 		delete(a.joinReqs, reqID)
 		a.removeJoinOrder(reqID)
+		if look, exists := a.joinLook[reqID]; exists {
+			look.slotReserved = true
+			a.joinLook[reqID] = look
+		}
 	}
 	a.mu.Unlock()
 	if ok {
