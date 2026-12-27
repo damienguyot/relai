@@ -349,6 +349,9 @@ func addIce(pc *webrtc.PeerConnection, c stream.IceCandidate) error {
 }
 
 func (m *Manager) OnViewCandidate(id string, c stream.IceCandidate) {
+	if !validSignalingCandidate(c) {
+		return
+	}
 	m.mu.Lock()
 	v := m.view
 	if v != nil && v.id == id {

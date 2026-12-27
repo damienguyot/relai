@@ -168,6 +168,10 @@ func (m *Manager) findPubPeer(peerID string) *pubPeer {
 }
 
 func (m *Manager) OnPublishAnswer(peerID, sdp string) {
+	if sdp == "" || len(sdp) > maxSignalingSDPBytes {
+		m.logger.Warn("partage answer ignoree", "peer", peerID, "len", len(sdp))
+		return
+	}
 	m.logger.Info("partage answer recu", "peer", peerID, "len", len(sdp))
 	peer := m.findPubPeer(peerID)
 	if peer == nil {
@@ -214,6 +218,9 @@ func (m *Manager) OnPublishAnswer(peerID, sdp string) {
 }
 
 func (m *Manager) OnPublishCandidate(peerID string, c stream.IceCandidate) {
+	if !validSignalingCandidate(c) {
+		return
+	}
 	m.logger.Info("partage candidat distant", "peer", peerID, "cand", c.Candidate)
 	peer := m.findPubPeer(peerID)
 	if peer == nil {

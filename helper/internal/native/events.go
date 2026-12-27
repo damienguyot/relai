@@ -497,7 +497,7 @@ func (a *App) onStreamSignaling(params map[string]string) {
 	id := params["id"]
 	sender := atoiU16(params["clid"])
 	raw := params["json"]
-	if id == "" || raw == "" {
+	if id == "" || raw == "" || len(raw) > maxSignalingJSONBytes {
 		return
 	}
 	a.mu.Lock()
