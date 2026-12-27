@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 1.0.2 (2026-12-27)
+
+- Renégociations de visionnage bornées (`83353c2`) : `helper/internal/media/view.go` n'admet qu'une renégociation à la fois (`viewOfferPending`), invalide les sessions en vol via `viewGen`, ferme les sessions remplacées et refuse les offres SDP de plus de 16 Kio ; côté natif, `viewReady` n'autorise `streamsignaling` qu'après acceptation de la demande et `callWatch` efface l'état de visionnage sur refus ou timeout. Tests : `view_offer_limit_test.go`, `view_state_security_test.go`, `signaling_view_access_test.go`. Rollback : `git revert 83353c2`.
+- État natif borné (`e5bb9fe`) : `helper/internal/native/state_limits.go` plafonne les flux suivis (256), clients (2048), demandes de visionnage en attente (256) et longueurs des noms/messages distants ; `discover()` est plafonné par `maxTrackedClients`. Tests : `state_limits_security_test.go`. Rollback : `git revert e5bb9fe`.
+- Relance du décodeur audio (`7ac8f85`) : `audioPlayback.writePacket` mémorise l'échec d'ouverture du décodeur ou de la sortie audio (`failed`) au lieu de relancer `ffmpeg.exe` à chaque paquet RTP. Test : `audio_retry_security_test.go`. Rollback : `git revert 7ac8f85`.
+- Journal du plugin borné (`41509df`) : `plugin.log` est plafonné à 4 Mio (`helper/cmd/ts3plugin/log_limit.go`) et tronqué au démarrage s'il dépasse déjà la limite, pour empêcher un pair ou serveur distant de remplir le disque via les lignes rx contenant `stream`. Test : `log_limit_security_test.go`. Rollback : `git revert 41509df`.
+- Statuts de publication Qt en texte brut (`f72cae7`) : `publishStatusLabel_` et `myStreamStatusLabel_` passent en `Qt::PlainText` pour qu'un message d'erreur serveur (ex. `Echec : <b>...`) ne soit plus interprété comme du HTML. Test `viewer-test` étendu. Rollback : `git revert f72cae7`.
+- Correctifs de sécurité applicatif 2 : rapport `docs/dev/SECURITY.md`, `docs/dev/evidence-map.md`, `docs/dev/metrics-baseline.md` mis à jour. Vérifications : `go test ./...` (Go 1.27.5, CGO), `go test -tags relaidev ./cmd/ts3plugin`, `go test -race`, `golangci-lint` (0 problème), tests C (0 échec), CTest Qt 5/5, build MSVC `/W4 /WX` de `relai-qt` et des cibles Qt.
+
 ## 1.0.1 (2026-12-27)
 
 - Infobulles d'onglets de flux : `qt/stream_page.cpp` passe les trois titres distants par `toHtmlEscaped()` dans `setTabToolTip` (création, mise à jour du libellé, rafraîchissement des titres) pour empêcher Qt d'interpréter du HTML (`<img src=...>`) au survol ; test headless `qt/viewer_fullscreen_test.cpp` étendu (création et mise à jour avec un titre HTML : `&lt;img`/`&lt;b&gt;` présents, tags bruts absents). Vérification locale non rejouée : Qt 5.15.2 est absent de l'environnement. Rollback : revert du commit.
