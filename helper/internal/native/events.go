@@ -36,7 +36,7 @@ func (a *App) infoFrom(params map[string]string, known protocol.Stream) protocol
 		known.ClientID = clid
 	}
 	if name, ok := params["name"]; ok {
-		known.Name = name
+		known.Name = truncateUTF8Bytes(name, maxRemoteStreamNameLen)
 	}
 	if v, ok := params["audio"]; ok {
 		known.Audio = v == "1"
@@ -93,17 +93,22 @@ func (a *App) onStreamInfo(name string, params map[string]string) {
 	if id == "" {
 		id = params["session_id"]
 	}
-	if id == "" {
+	if id == "" || len(id) > maxRemoteIDBytes {
 		return
 	}
 	clid := atoiU16(params["clid"])
 	a.mu.Lock()
+	old, existed := a.streams[id]
+	if !existed && len(a.streams) >= maxTrackedStreams {
+		a.mu.Unlock()
+		return
+	}
 	var known protocol.Stream
 	if id == a.pubStreamID {
 		// Le flux local est deja suivi par le media manager.
 		known = protocol.Stream{ID: id, ClientID: clid}
 	} else {
-		known = a.streams[id]
+		known = old
 		if clid != 0 && known.ClientID == 0 {
 			known.ClientID = clid
 		}
@@ -113,7 +118,6 @@ func (a *App) onStreamInfo(name string, params map[string]string) {
 		a.mu.Unlock()
 		return
 	}
-	old, existed := a.streams[id]
 	info.Streamer = a.clients[info.ClientID]
 	changed := !existed || old != info
 	if changed {
@@ -177,7 +181,7 @@ func (a *App) onStreamStopped(params map[string]string) {
 
 func (a *App) discover(clid uint16) {
 	a.mu.Lock()
-	if !a.connected || clid == 0 || clid == a.selfID || a.asked[clid] {
+	if !a.connected || clid == 0 || clid == a.selfID || a.asked[clid] || len(a.asked) >= maxTrackedClients {
 		a.mu.Unlock()
 		return
 	}
@@ -198,11 +202,12 @@ func (a *App) onClientEnter(params map[string]string) {
 	if clid == 0 {
 		return
 	}
-	nick := params["client_nickname"]
+	nick := truncateUTF8Bytes(params["client_nickname"], maxRemoteNicknameLen)
 	streamingVal, hasStreaming := params["client_is_streaming"]
 	streaming := hasStreaming && streamingVal == "1"
 	a.mu.Lock()
-	if nick != "" {
+	_, knownClient := a.clients[clid]
+	if nick != "" && (knownClient || len(a.clients) < maxTrackedClients) {
 		a.clients[clid] = nick
 		for id, st := range a.streams {
 			if st.ClientID == clid && st.Streamer != nick {
@@ -213,8 +218,13 @@ func (a *App) onClientEnter(params map[string]string) {
 	}
 	closedViewID := ""
 	streamsChanged := false
+	acceptedStreaming := false
 	if hasStreaming {
-		a.streaming[clid] = streaming
+		_, knownStreaming := a.streaming[clid]
+		if knownStreaming || len(a.streaming) < maxTrackedClients {
+			a.streaming[clid] = streaming
+			acceptedStreaming = streaming
+		}
 		if !streaming && clid != a.selfID {
 			delete(a.asked, clid)
 			streamsChanged, closedViewID = a.dropStreamsForClientLocked(clid)
@@ -227,7 +237,7 @@ func (a *App) onClientEnter(params map[string]string) {
 	if streamsChanged {
 		a.fireStreamStopped()
 	}
-	if streaming && clid != a.selfID {
+	if acceptedStreaming && clid != a.selfID {
 		a.discover(clid)
 	}
 	a.notifyUI()
@@ -244,6 +254,10 @@ func (a *App) onClientUpdated(params map[string]string) {
 	}
 	if v == "1" && clid != a.selfID {
 		a.mu.Lock()
+		if _, known := a.streaming[clid]; !known && len(a.streaming) >= maxTrackedClients {
+			a.mu.Unlock()
+			return
+		}
 		a.streaming[clid] = true
 		a.mu.Unlock()
 		a.discover(clid)
@@ -336,13 +350,17 @@ func (a *App) onJoinRequest(params map[string]string) {
 		a.mu.Unlock()
 		return
 	}
+	if len(a.joinLook) >= maxPendingJoinRequests {
+		a.mu.Unlock()
+		return
+	}
 	a.joinSeq++
 	reqID := fmt.Sprintf("r%d", a.joinSeq)
 	nick := a.clients[viewerClid]
 	jr := joinReq{
 		streamID:  id,
 		viewer:    protocol.Viewer{ClientID: viewerClid, Nickname: nick},
-		message:   params["msg"],
+		message:   truncateUTF8Bytes(params["msg"], maxJoinMessageLen),
 		requestID: reqID,
 	}
 	action := joinDecision(a.pubAccess, a.pubViewerLimit, a.publishViewerCountLocked())
