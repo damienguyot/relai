@@ -10,6 +10,7 @@
 #include <QJsonObject>
 #include <QMetaObject>
 #include <QStringList>
+#include <QToolBar>
 #include <QWidget>
 
 #include <cstdio>
@@ -245,6 +246,37 @@ int main(int argc, char** argv) {
     check(actionMap.contains(relai_toolbar::kStartStreamId) &&
               actionMap.value(relai_toolbar::kStartStreamId) == &foreign,
           "desenregistrement ne touche pas une action etrangere");
+
+#ifdef RELAI_TOOLBAR_TEST
+    {
+        static QToolBar* s_toolbar = nullptr;
+        static QHash<int, QObject*>* s_map = nullptr;
+        static int s_rebuildCalls = 0;
+        auto resolve = [](QWidget*, QToolBar*& toolbar, QHash<int, QObject*>*& map) {
+            toolbar = s_toolbar;
+            map = s_map;
+            return s_toolbar != nullptr && s_map != nullptr;
+        };
+        auto moduleMatches = []() { return true; };
+        auto rebuild = [](QWidget*) { ++s_rebuildCalls; };
+        QToolBar fakeToolbar;
+        QHash<int, QObject*> fakeMap;
+        s_toolbar = &fakeToolbar;
+        s_map = &fakeMap;
+        s_rebuildCalls = 0;
+        const relai_toolbar_test::HostHooks hooks{resolve, moduleMatches, rebuild};
+        relai_toolbar_test::setHostHooks(&hooks);
+        QWidget fakeMain;
+        check(qtToolbarEnsure(&fakeMain), "controleur attache sur hote simule");
+        check(s_rebuildCalls == 1, "reconstruction TS3 demandee a l'installation");
+        check(fakeMap.contains(relai_toolbar::kStartStreamId), "actions enregistrees dans la table simulee");
+        const int installRebuilds = s_rebuildCalls;
+        qtToolbarShutdown();
+        check(s_rebuildCalls == installRebuilds, "arret ne reconstruit pas la barre TS3 pendant la fermeture");
+        check(fakeMap.isEmpty(), "actions Relai retirees de la table TS3 a l'arret");
+        relai_toolbar_test::setHostHooks(nullptr);
+    }
+#endif
 
     std::printf("RESULT failures=%d\n", failures);
     return failures == 0 ? 0 : 1;

@@ -31,6 +31,23 @@ static struct TS3Functions g_ts3;
 static uintptr_t g_base = 0;
 static int g_recv_hooked = 0;
 static int g_send_hooked = 0;
+static LONG g_module_pinned = 0;
+static void nlog(const char* fmt, ...);
+
+// Le runtime Go c-shared garde des threads actifs apres ts3plugin_shutdown.
+// TeamSpeak appelle FreeLibrary sur les DLL de plugins en fermant le client :
+// sans epinglage, ces threads s'executent dans du code demappe et font planter
+// ts3client (rapports WER "relai.dll_unloaded", 0xc0000005).
+static void pin_plugin_module(void) {
+    if (InterlockedCompareExchange(&g_module_pinned, 1, 0) != 0)
+        return;
+    HMODULE mod = NULL;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+                            (LPCWSTR)&pin_plugin_module, &mod)) {
+        InterlockedExchange(&g_module_pinned, 0);
+        nlog("epinglage module relai echec err=%lu", GetLastError());
+    }
+}
 
 // Plusieurs onglets TS3 peuvent etre connectes en meme temps (serveurs TS3
 // 3.x et/ou TS6). Chaque connexion TS6 est identifiee par son self capture au
@@ -563,6 +580,7 @@ __declspec(dllexport) const char* ts3plugin_description(void) {
     return "Partage d'ecran TeamSpeak 6 natif via la session TeamSpeak 3.";
 }
 __declspec(dllexport) void ts3plugin_setFunctionPointers(const struct TS3Functions funcs) {
+    pin_plugin_module();
     g_ts3 = funcs;
 }
 __declspec(dllexport) void ts3plugin_registerPluginID(const char* id) {
@@ -573,6 +591,7 @@ __declspec(dllexport) void ts3plugin_freeMemory(void* data) {
 }
 
 __declspec(dllexport) int ts3plugin_init(void) {
+    pin_plugin_module();
     int rc = goTs3Init();
     if (rc != 0)
         return rc;

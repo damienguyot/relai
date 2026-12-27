@@ -174,6 +174,8 @@ function Invoke-TestC([string[]]$TestArgs = @()) {
     $script = Join-Path $PSScriptRoot 'c-coverage.ps1'
     $psArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script) + $TestArgs
     Run 'powershell' $psArgs
+    $pinScript = Join-Path $PSScriptRoot 'c-plugin-pin.ps1'
+    Run 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $pinScript)
 }
 
 function Invoke-TestQt([string[]]$Filters = @()) {

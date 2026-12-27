@@ -14,6 +14,10 @@ Relai apporte le partage d'écran et le visionnage TeamSpeak 6 (WebRTC P2P) à T
 
 Les données utilisateur sont stockées dans `%APPDATA%\relai` (`config.json`, `plugin.log`, `qt.log`). Seul TeamSpeak 3.6.2 build 1695203293 est accepté par le verrou de version du plugin.
 
+Au chargement, `relai.dll` est épinglée dans le processus (`GetModuleHandleExW` avec `GET_MODULE_HANDLE_EX_FLAG_PIN`) : TeamSpeak 3 ne peut pas démonter le module Go pendant que ses threads runtime sont encore actifs (voir `docs/dev/adr/0006-epinglage-module-plugin.md`).
+
+À l'arrêt, `qtToolbarShutdown()` retire les actions Relai de la table TS3 sans appeler `RebuildToolbar`, qui n'est pas sûr pendant la fermeture du client (voir `docs/dev/adr/0007-arret-barre-outils-ts3.md`).
+
 ## Topologie d'exécution
 
 ```text

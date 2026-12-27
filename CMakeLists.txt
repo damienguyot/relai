@@ -187,6 +187,7 @@ if(RELAI_BUILD_TESTS)
         qt/i18n.cpp qt/i18n.qrc qt/i18n_test.cpp)
     relai_add_qt_test(toolbar-test toolbar_actions_test "${CMAKE_CURRENT_SOURCE_DIR}/qt/build/toolbar_test"
         qt/toolbar_actions.cpp qt/stream_actions.cpp qt/i18n.cpp qt/i18n.qrc qt/toolbar_actions_test.cpp)
+    target_compile_definitions(toolbar-test PRIVATE RELAI_TOOLBAR_TEST)
     relai_add_qt_test(perf-bench perf_bench "${CMAKE_CURRENT_SOURCE_DIR}/qt/build"
         qt/perf_bench.cpp qt/frame_renderer.cpp)
 endif()

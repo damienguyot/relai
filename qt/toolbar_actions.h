@@ -10,6 +10,7 @@
 #include <QString>
 
 class QAction;
+class QToolBar;
 class QWidget;
 class QIcon;
 
@@ -89,3 +90,15 @@ bool qtToolbarEnsure(QWidget* mainWindow);
 void qtToolbarSetState(const QJsonObject& state);
 void qtToolbarShutdown();
 void qtToolbarForgetAfterAppDestroyed();
+
+#ifdef RELAI_TOOLBAR_TEST
+// Hooks headless pour tester le cycle de vie sans binaire TeamSpeak 3.
+namespace relai_toolbar_test {
+struct HostHooks {
+    bool (*resolve)(QWidget*, QToolBar*&, QHash<int, QObject*>*&);
+    bool (*moduleMatches)();
+    void (*rebuild)(QWidget*);
+};
+void setHostHooks(const HostHooks* hooks);
+} // namespace relai_toolbar_test
+#endif

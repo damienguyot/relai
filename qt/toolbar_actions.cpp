@@ -135,6 +135,38 @@ QJsonObject g_state;
 bool g_prologueWarned = false;
 bool g_resolveWarned = false;
 
+#ifdef RELAI_TOOLBAR_TEST
+using TestHostHooks = ::relai_toolbar_test::HostHooks;
+TestHostHooks g_testHooks{};
+bool g_testHooksActive = false;
+#endif
+
+bool hostResolveMainWindow(QWidget* widget, QToolBar*& toolbar, ToolbarMap*& map) {
+#ifdef RELAI_TOOLBAR_TEST
+    if (g_testHooksActive)
+        return g_testHooks.resolve(widget, toolbar, map);
+#endif
+    return resolveMainWindow(widget, toolbar, map);
+}
+
+bool hostModuleMatches() {
+#ifdef RELAI_TOOLBAR_TEST
+    if (g_testHooksActive)
+        return g_testHooks.moduleMatches();
+#endif
+    return ts3ModuleMatches();
+}
+
+void hostRebuildToolbar(QWidget* mainWindow) {
+#ifdef RELAI_TOOLBAR_TEST
+    if (g_testHooksActive) {
+        g_testHooks.rebuild(mainWindow);
+        return;
+    }
+#endif
+    callRebuildToolbar(mainWindow);
+}
+
 void detachController(bool rebuild) {
     if (!g_actions)
         return;
@@ -142,10 +174,10 @@ void detachController(bool rebuild) {
     if (oldWindow) {
         QToolBar* toolbar = nullptr;
         ToolbarMap* map = nullptr;
-        if (resolveMainWindow(oldWindow, toolbar, map)) {
+        if (hostResolveMainWindow(oldWindow, toolbar, map)) {
             unregisterToolbarActions(*map, *g_actions);
-            if (rebuild && ts3ModuleMatches()) {
-                callRebuildToolbar(oldWindow);
+            if (rebuild && hostModuleMatches()) {
+                hostRebuildToolbar(oldWindow);
             }
         }
     }
@@ -164,6 +196,20 @@ void detachController(bool rebuild) {
 }
 
 } // namespace
+
+#ifdef RELAI_TOOLBAR_TEST
+namespace relai_toolbar_test {
+void setHostHooks(const HostHooks* hooks) {
+    if (hooks) {
+        g_testHooks = *hooks;
+        g_testHooksActive = true;
+    } else {
+        g_testHooks = HostHooks{};
+        g_testHooksActive = false;
+    }
+}
+} // namespace relai_toolbar_test
+#endif
 
 ToolbarActions::ToolbarActions(QWidget* dialogParent, QObject* parent)
     : QObject(parent), dialogParent_(dialogParent), iconColor_(defaultIconColor()) {
@@ -278,7 +324,7 @@ bool qtToolbarEnsure(QWidget* mainWindow) {
         return true;
     QToolBar* toolbar = nullptr;
     ToolbarMap* map = nullptr;
-    if (!resolveMainWindow(mainWindow, toolbar, map)) {
+    if (!hostResolveMainWindow(mainWindow, toolbar, map)) {
         if (!g_resolveWarned && mainWindow->metaObject() &&
             QLatin1String(mainWindow->metaObject()->className()) == QLatin1String("MainWindow")) {
             g_resolveWarned = true;
@@ -286,7 +332,7 @@ bool qtToolbarEnsure(QWidget* mainWindow) {
         }
         return false;
     }
-    if (!ts3ModuleMatches()) {
+    if (!hostModuleMatches()) {
         if (!g_prologueWarned) {
             g_prologueWarned = true;
             qtLog(QStringLiteral("barre d'outils TS3 : binaire non reconnu, actions ignorees"));
@@ -302,7 +348,7 @@ bool qtToolbarEnsure(QWidget* mainWindow) {
     g_actions = actions;
     g_mainWindow = mainWindow;
     qtLog(QStringLiteral("barre d'outils TS3 : 4 actions personnalisees enregistrees"));
-    callRebuildToolbar(mainWindow);
+    hostRebuildToolbar(mainWindow);
     return true;
 }
 
@@ -313,7 +359,11 @@ void qtToolbarSetState(const QJsonObject& state) {
 }
 
 void qtToolbarShutdown() {
-    detachController(true);
+    // Ne jamais demander a TS3 de reconstruire sa barre d'outils pendant son
+    // propre arret : RebuildToolbar dereference un etat deja libere et fait
+    // planter ts3client (0xc0000005 dans ts3client_win64). On retire seulement
+    // les actions Relai de la table et on libere le controleur.
+    detachController(false);
     g_state = QJsonObject();
 }
 
