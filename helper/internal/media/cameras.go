@@ -64,8 +64,8 @@ func parseDShowDevices(output string) []string {
 			continue
 		}
 		kind := section
-		if open := strings.LastIndexByte(line, '('); open >= 0 {
-			if close := strings.LastIndexByte(line, ')'); close > open {
+		if open := strings.LastIndexByte(lowered, '('); open >= 0 {
+			if close := strings.LastIndexByte(lowered, ')'); close > open {
 				types := lowered[open+1 : close]
 				switch {
 				case strings.Contains(types, "video"):
