@@ -33,6 +33,7 @@ QWidget* StreamPageUi::buildMyStreamPage(QWidget* parent) {
     lay->addWidget(title);
     myStreamStatusLabel_ = new QLabel(page);
     myStreamStatusLabel_->setObjectName(QStringLiteral("relaiStreamMuted"));
+    myStreamStatusLabel_->setTextFormat(Qt::PlainText);
     lay->addWidget(myStreamStatusLabel_);
 
     auto* tabs = new QTabWidget(page);

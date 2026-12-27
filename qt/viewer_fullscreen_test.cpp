@@ -564,6 +564,26 @@ int main(int argc, char** argv) {
     };
     updateStreamPage(page, state);
     QCoreApplication::processEvents();
+    {
+        QJsonObject hostileStatus = state;
+        hostileStatus[QStringLiteral("publishStatus")] =
+            QStringLiteral("Echec : <b>html_status</b>");
+        updateStreamPage(page, hostileStatus);
+        QCoreApplication::processEvents();
+        int statusLabels = 0;
+        bool allPlain = true;
+        for (QLabel* label : page->page()->findChildren<QLabel*>()) {
+            if (!label || !label->text().contains(QStringLiteral("html_status")))
+                continue;
+            ++statusLabels;
+            if (label->textFormat() != Qt::PlainText)
+                allPlain = false;
+        }
+        check(statusLabels >= 2 && allPlain,
+              "statuts de publication distants : QLabel en texte brut (pas de HTML)");
+        updateStreamPage(page, state);
+        QCoreApplication::processEvents();
+    }
     check(tb2 && tb2->count() == 2 && tb2->tabText(0) == QStringLiteral("Liste des streams") &&
               tb2->tabText(1) == QStringLiteral("Paramètres de mon stream"),
           "onglet Parametres de mon stream en deuxieme position");
