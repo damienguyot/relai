@@ -125,6 +125,9 @@ Les octets RTP reçus d'un pair distant traversent les dépacketiseurs Pion, l'a
 - Notifications TS6 : l'état natif est plafonné (256 flux, 2048 clients dont `streaming` sur tous les chemins, 256 demandes en attente, 1024 spectateurs acceptés au maximum, identifiant `setupstream` borné à 256 octets, noms/messages tronqués) et la découverte `requeststreaminfo` est bornée par le nombre de clients suivis. Les valeurs des lignes de plus de 4 Kio sont clonées pour ne pas retenir le payload complet.
 - Signalisation et réponses : JSON `streamsignaling` borné à 64 Kio, SDP et offre initiale de visionnage à 16 Kio, messages d'erreur/refus à 1024 octets, 8 notes corrélées par commande en attente ; les offres, réponses et candidats sont validés avant log ou traitement.
 - Lecture audio : un échec d'ouverture du décodeur Opus ou de la sortie audio ne relance pas `ffmpeg.exe` à chaque paquet RTP.
+- Signalisation ICE : `sdpMid` est borné à 256 octets en plus du candidat (2048 octets) avant tout stockage.
+- Offres de visionnage : une offre SDP est limitée à une piste vidéo et une piste audio (sections `m=`), ce qui borne les récepteurs Pion et leurs tampons SRTP de 1 Mio par piste non lue.
+- Notifications TS6 : au-delà de 4 Kio de payload, les clés et valeurs des paramètres sont clonées pour chaque ligne d'un paquet multi-lignes, afin qu'une ligne courte ne retienne pas tout le tampon.
 - `plugin.log` est plafonné à 4 Mio (`helper/cmd/ts3plugin/log_limit.go`) et les statuts de publication distants sont affichés en texte brut dans les `QLabel` Qt.
 
 Les dimensions et tailles sont revalidées côté C++ avant toute allocation ou copie `QImage`.
