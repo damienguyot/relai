@@ -54,6 +54,27 @@ func TestDocsFreeOfInternalAgentNotes(t *testing.T) {
 	}
 }
 
+// La documentation publique ne doit pas renvoyer vers docs/dev/, ignore par
+// Git et absent du depot.
+func TestPublicDocsDoNotReferenceInternalDocs(t *testing.T) {
+	for name, text := range docsTextFiles(t) {
+		if strings.HasPrefix(name, "docs/dev/") {
+			continue
+		}
+		if loc := strings.Index(text, "docs/dev"); loc >= 0 {
+			start := loc - 40
+			if start < 0 {
+				start = 0
+			}
+			end := loc + 60
+			if end > len(text) {
+				end = len(text)
+			}
+			t.Errorf("%s: reference interne docs/dev dans %q", name, text[start:end])
+		}
+	}
+}
+
 func TestVersionMetadataSynchronized(t *testing.T) {
 	root := repoRoot(t)
 	versionGo, err := os.ReadFile(filepath.Join(root, "helper", "cmd", "ts3plugin", "version.go"))
