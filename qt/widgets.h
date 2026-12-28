@@ -153,6 +153,12 @@ public:
     void setFrame(const QImage& image);
     void clearFrame();
     void setPlaceholder(const QString& title, const QString& subtitle);
+    bool hasFrame() const {
+        return hasFrame_;
+    }
+    QSize frameSize() const {
+        return frame_.size();
+    }
     void setContextMenuHandler(std::function<void(const QPoint&)> handler) {
         contextMenuHandler_ = std::move(handler);
     }

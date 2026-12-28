@@ -9,6 +9,7 @@ import (
 
 	"relai/helper/internal/desktop"
 	"relai/helper/internal/media"
+	"relai/helper/internal/native"
 )
 
 // Hooks de test actives uniquement par des fichiers marqueurs dans
@@ -17,7 +18,18 @@ import (
 type testHooks struct {
 	connectCmd string
 	autoShare  string
-	autoWatch  bool
+	autoWatch  string
+}
+
+// autoWatchTarget selectionne le flux a regarder : "1" (ou marqueur vide)
+// prend le premier flux disponible, une autre valeur filtre sur le nom.
+func (h testHooks) autoWatchTarget(streams []native.StreamItem) (native.StreamItem, bool) {
+	for _, st := range streams {
+		if h.autoWatch == "1" || strings.Contains(st.Name, h.autoWatch) {
+			return st, true
+		}
+	}
+	return native.StreamItem{}, false
 }
 
 var hooks testHooks
@@ -36,7 +48,12 @@ func loadTestHooks(dataDir string) {
 	}
 	hooks.connectCmd = readMarker(dataDir, markerTestConnectCmd)
 	hooks.autoShare = readMarker(dataDir, markerTestAutoShare)
-	hooks.autoWatch = hasMarker(dataDir, markerTestAutoWatch)
+	if hasMarker(dataDir, markerTestAutoWatch) {
+		hooks.autoWatch = readMarker(dataDir, markerTestAutoWatch)
+		if hooks.autoWatch == "" {
+			hooks.autoWatch = "1"
+		}
+	}
 	if ms, err := strconv.Atoi(readMarker(dataDir, markerTestExitMs)); err == nil && ms >= 2000 && ms <= 180000 {
 		time.AfterFunc(time.Duration(ms)*time.Millisecond, func() { os.Exit(0) })
 	}
@@ -79,18 +96,20 @@ func (h testHooks) onSessionConnected(session uintptr, s *pluginSession) {
 			logger.Info("test connect cmd sent", "rc", rc)
 		}
 	}
-	if h.autoWatch {
+	if h.autoWatch != "" {
 		a := s.app
 		go func() {
-			for range 60 {
+			for range 240 {
 				time.Sleep(500 * time.Millisecond)
 				snap := a.Snapshot()
-				if len(snap.Streams) > 0 && snap.ViewingID == "" {
-					id := snap.Streams[0].ID
+				if snap.ViewingID != "" {
+					continue
+				}
+				if target, ok := h.autoWatchTarget(snap.Streams); ok {
 					if logger != nil {
-						logger.Info("test auto watch", "id", id, "label", snap.Streams[0].Label)
+						logger.Info("test auto watch", "id", target.ID, "label", target.Label)
 					}
-					a.OnWatch(id)
+					a.OnWatch(target.ID)
 					return
 				}
 			}
@@ -103,7 +122,7 @@ func (h testHooks) onSessionConnected(session uintptr, s *pluginSession) {
 			a.OnShare(media.PublishOptions{Source: desktop.EnrichCaptureSource(media.CaptureSource{Kind: src, Title: ""}), FPS: 30, Resolution: "source", Accessibility: 1, MasterVolume: 100, AudioMode: "all"})
 		})
 		go func() {
-			for range 30 {
+			for range 180 {
 				time.Sleep(time.Second)
 				snap := a.Snapshot()
 				if logger != nil {
@@ -111,10 +130,10 @@ func (h testHooks) onSessionConnected(session uintptr, s *pluginSession) {
 				}
 			}
 		}()
-	} else if h.autoWatch {
+	} else if h.autoWatch != "" {
 		a := s.app
 		go func() {
-			for range 40 {
+			for range 180 {
 				time.Sleep(time.Second)
 				snap := a.Snapshot()
 				if logger != nil {

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"relai/helper/internal/native"
 )
 
 func TestResolvePluginDataDirOverride(t *testing.T) {
@@ -45,6 +47,30 @@ func TestResolvePluginDataDirRejectsRelativeOverride(t *testing.T) {
 	}
 	if _, err := ensurePluginDataDir(pluginDir); err == nil {
 		t.Fatal("test_data_dir relatif doit etre refuse")
+	}
+}
+
+func TestAutoWatchMarkerSelectsStreamByName(t *testing.T) {
+	saved := hooks
+	t.Cleanup(func() { hooks = saved })
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, markerDevDir), []byte(t.TempDir()), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, markerTestAutoWatch), []byte("Flux TS6\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	loadTestHooks(dir)
+	streams := []native.StreamItem{
+		{ID: "self", Name: "Partage d'ecran"},
+		{ID: "target", Name: "Flux TS6 E2E"},
+	}
+	target, ok := hooks.autoWatchTarget(streams)
+	if !ok || target.ID != "target" {
+		t.Fatalf("cible auto watch = %+v ok=%v, attendu target", target, ok)
+	}
+	if _, ok := hooks.autoWatchTarget([]native.StreamItem{{ID: "self", Name: "Partage d'ecran"}}); ok {
+		t.Fatal("aucun flux ne doit correspondre au filtre")
 	}
 }
 

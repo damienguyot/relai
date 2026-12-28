@@ -12,14 +12,14 @@ import (
 	"github.com/honeybbq/teamspeak-go/versions"
 )
 
-func ts3VersionClient(t *testing.T, addr, nick string) (*client.Client, *stream.Streams) {
+func streamClient(t *testing.T, addr, nick string, opts ...client.Option) (*client.Client, *stream.Streams) {
 	t.Helper()
 	ctx := context.Background()
 	id, err := identity.Generate(ctx, 8)
 	if err != nil {
 		t.Fatalf("identite: %v", err)
 	}
-	cl, err := client.New(id, addr, nick, client.WithVersion(versions.Windows_3_6_2_1695203293))
+	cl, err := client.New(id, addr, nick, opts...)
 	if err != nil {
 		t.Fatalf("client.New: %v", err)
 	}
@@ -38,6 +38,11 @@ func ts3VersionClient(t *testing.T, addr, nick string) (*client.Client, *stream.
 		t.Fatalf("%s: STREAM_P2P non annonce", nick)
 	}
 	return cl, st
+}
+
+func ts3VersionClient(t *testing.T, addr, nick string) (*client.Client, *stream.Streams) {
+	t.Helper()
+	return streamClient(t, addr, nick, client.WithVersion(versions.Windows_3_6_2_1695203293))
 }
 
 // TestProbeTS3VersionPublish verifie si le serveur TS6 accepte setupstream

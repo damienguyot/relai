@@ -118,7 +118,7 @@ func TestLoadTestHooksOnlyInDevMode(t *testing.T) {
 
 	loadTestHooks(dir)
 	if devBuildEnabled {
-		if hooks.connectCmd != "connect_cmd" || hooks.autoShare != "screen" || !hooks.autoWatch {
+		if hooks.connectCmd != "connect_cmd" || hooks.autoShare != "screen" || hooks.autoWatch != "1" {
 			t.Fatalf("hooks dev attendus avec build tag, obtenu %+v", hooks)
 		}
 	} else if hooks != (testHooks{}) {
@@ -129,7 +129,7 @@ func TestLoadTestHooksOnlyInDevMode(t *testing.T) {
 		t.Fatal(err)
 	}
 	loadTestHooks(dir)
-	if hooks.connectCmd != "connect_cmd" || hooks.autoShare != "screen" || !hooks.autoWatch {
+	if hooks.connectCmd != "connect_cmd" || hooks.autoShare != "screen" || hooks.autoWatch != "1" {
 		t.Fatalf("hooks dev non charges avec dev_dir: %+v", hooks)
 	}
 }

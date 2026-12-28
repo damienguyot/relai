@@ -23,6 +23,7 @@
 #include "qt_diagnostics.h"
 #include "qt_panels.h"
 #include "qt_shared.h"
+#include "widgets.h"
 
 namespace {
 
@@ -90,8 +91,44 @@ QJsonObject tabsSnapshot() {
     return result;
 }
 
+QJsonArray streamTabsSnapshot() {
+    QJsonArray entries;
+    for (QWidget* w : QApplication::allWidgets()) {
+        auto* tabs = qobject_cast<QTabBar*>(w);
+        if (!tabs || tabs->objectName() != QLatin1String("relaiStreamTabBar"))
+            continue;
+        for (int i = 0; i < tabs->count(); ++i) {
+            QJsonObject entry;
+            entry[QStringLiteral("text")] = tabs->tabText(i);
+            entry[QStringLiteral("current")] = i == tabs->currentIndex();
+            entries.append(entry);
+        }
+        break;
+    }
+    return entries;
+}
+
+QJsonArray videosSnapshot() {
+    QJsonArray entries;
+    for (QWidget* w : QApplication::allWidgets()) {
+        if (!w || w->objectName() != QLatin1String("relaiVideoWidget"))
+            continue;
+        auto* video = static_cast<VideoWidget*>(w);
+        const QSize size = video->frameSize();
+        QJsonObject entry;
+        entry[QStringLiteral("visible")] = video->isVisible();
+        entry[QStringLiteral("hasFrame")] = video->hasFrame();
+        entry[QStringLiteral("width")] = size.width();
+        entry[QStringLiteral("height")] = size.height();
+        entries.append(entry);
+    }
+    return entries;
+}
+
 QJsonObject snapshot() {
     QJsonObject data = tabsSnapshot();
+    data[QStringLiteral("streamTabs")] = streamTabsSnapshot();
+    data[QStringLiteral("videos")] = videosSnapshot();
     QJsonArray dialogs;
     for (QWidget* w : QApplication::topLevelWidgets()) {
         if (!w || !w->isVisible())
