@@ -172,7 +172,7 @@ try {
             Copy-Item -LiteralPath $_.FullName -Destination $destTools -Recurse -Force
         }
         Write-Host "Relai $label installe dans $pluginDir."
-        Write-Host 'Relancez TeamSpeak 3 puis ouvrez Plugins > Relai > ouvrir la regie.'
+        Write-Host 'Relancez TeamSpeak 3 : le panneau Relai s''affiche dans le panneau droit.'
     } finally {
         if ($downloadedZip -and $tmpZip -and (Test-Path -LiteralPath $tmpZip)) {
             Remove-Item -LiteralPath $tmpZip -Force -ErrorAction SilentlyContinue

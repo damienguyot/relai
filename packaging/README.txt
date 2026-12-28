@@ -21,9 +21,13 @@ Installation :
   3. Relancer TeamSpeak 3.
 
 Utilisation :
-  Menu Plugins > Relai > reglages... : acceptation auto des demandes,
-  son systeme par defaut, exclusion audio TeamSpeak.
-  Menu Plugins > Relai > ouvrir la regie : panneau ancre a droite dans TS3.
+  Le panneau Relai s'injecte a droite dans TeamSpeak 3 (onglets Informations
+  et Stream (Relai v1.1.0)).
+  Menu Plugins > Relai v1.1.0 > Reglages... : acceptation auto des demandes,
+  son systeme par defaut, exclusion audio TeamSpeak, alerte de mise a jour.
+  Menu Plugins > Relai v1.1.0 > Ouvrir le repo GitHub.
+  Menu Plugins > Relai v1.1.0 > Verifier les mises a jour : telecharge et
+  installe la derniere version compatible apres verification SHA256.
   Dans le panneau : Regarder un flux, Partager (ecran, moniteur ou fenetre),
   Accepter/Refuser les demandes, Son du flux, volume et mode plein ecran.
 

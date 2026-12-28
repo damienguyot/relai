@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 1.1.0 (2026-12-28)
+
+- Version du plugin portée à `1.1.0` (`pluginVersion`, `plugin.c`, `CMakeLists.txt`).
+- Onglet `Stream` renommé `Stream (Relai v1.1.0)` et coloré en jaune avec le texte `Mise à jour disponible sur GitHub (vX.Y.Z)` lorsque l'alerte est active et qu'une version compatible est publiée.
+- Vérification des mises à jour au lancement via l'API GitHub (`https://api.github.com/repos/damienguyot/relai/releases/latest`) et tags `vX.Y.Z-tsA.B.C` : comparaison de la version TS3 puis de la version du plugin. Aucune mise à jour automatique.
+- Préférence `showUpdateAlert` (« Afficher l'alerte de nouvelle mise à jour », activée par défaut) : la désactiver masque le texte et le contrôle au lancement ; les vérifications restent disponibles manuellement.
+- Menu `Plug-ins > Relai v1.1.0` : retrait des entrées ouvrir/masquer la régie, ajout de `Ouvrir le repo GitHub` et `Vérifier les mises à jour`. La vérification manuelle propose le redémarrage de TeamSpeak, télécharge `relai.zip`, vérifie le SHA256 publié, extrait dans un dossier temporaire, puis remplace les fichiers dans le dossier plugins et relance TeamSpeak 3.
+
 ## 1.0.2 (2026-12-27)
 
 - Correctifs de sécurité applicatif : clonage des clés et valeurs des paramètres pour chaque ligne d'un paquet TS6 de plus de 4 Kio, afin qu'une ligne courte ne retienne pas tout le paquet via une sous-chaîne Go (`TestStoredNotificationStringsDoNotRetainMultiLinePacket`, commits `5ddeb47`, `b136711`) ; bornage de `sdpMid` à 256 octets dans les candidats ICE (`TestSignalingCandidateSDPMidIsBounded`, commit `b411d7b`) ; refus des offres SDP de visionnage comportant plus d'une piste vidéo ou audio ou une section média non supportée (`TestStartViewRejectsOfferWithMultipleMediaTracks`, commit `1abf9eb`). Risque : paquets > 4 Kio copiés le temps du paquet, candidats hors borne ignorés, offres exotiques refusées ; rollback : `git revert 1abf9eb b411d7b b136711 5ddeb47`. Rapport : `docs/dev/SECURITY.md`.

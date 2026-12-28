@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -50,6 +51,52 @@ func TestDocsFreeOfInternalAgentNotes(t *testing.T) {
 		if loc := re.FindStringIndex(text); loc != nil {
 			t.Errorf("%s: note de processus interne %q", name, text[loc[0]:loc[1]])
 		}
+	}
+}
+
+func TestVersionMetadataSynchronized(t *testing.T) {
+	root := repoRoot(t)
+	versionGo, err := os.ReadFile(filepath.Join(root, "helper", "cmd", "ts3plugin", "version.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`pluginVersion\s*=\s*"([^"]+)"`).FindSubmatch(versionGo)
+	if len(m) < 2 {
+		t.Fatal("pluginVersion introuvable")
+	}
+	version := string(m[1])
+	pluginC, err := os.ReadFile(filepath.Join(root, "helper", "cmd", "ts3plugin", "plugin.c"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`ts3plugin_name(void)`,
+		`return "Relai v` + version + `";`,
+		`ts3plugin_version(void)`,
+		`return "` + version + `";`,
+		`"Ouvrir le repo GitHub"`,
+		`"Vérifier les mises à jour"`,
+	} {
+		if !strings.Contains(string(pluginC), want) {
+			t.Errorf("plugin.c ne contient pas %q", want)
+		}
+	}
+	if strings.Contains(string(pluginC), "ouvrir la regie") || strings.Contains(string(pluginC), "masquer la regie") {
+		t.Error("plugin.c ne doit plus exposer les entrees ouvrir/masquer la regie")
+	}
+	cmake, err := os.ReadFile(filepath.Join(root, "CMakeLists.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(cmake), "project(relai VERSION "+version+" ") {
+		t.Errorf("CMakeLists.txt ne porte pas la version %s", version)
+	}
+	changelog, err := os.ReadFile(filepath.Join(root, "CHANGELOG.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(changelog), "## "+version+" ") {
+		t.Errorf("CHANGELOG.md ne contient pas la section %s", version)
 	}
 }
 

@@ -50,7 +50,7 @@ ts3client_win64.exe (processus TeamSpeak 3, Qt 5.15.2)
 | `internal/desktop` | Énumération des moniteurs et fenêtres Windows pour les sources de capture |
 | `internal/archtest` | Garde-fous d'architecture exécutés par `go test` |
 
-`cmd/ts3plugin` compose ces modules et gère le cycle de vie du plugin, le pont Qt et les outils de développement. `plugin.c` fournit les exports TeamSpeak 3 et les hooks de session.
+`cmd/ts3plugin` compose ces modules et gère le cycle de vie du plugin, le pont Qt, les outils de développement et le contrôle des mises à jour GitHub (`update_check.go`, `update_state.go`, `update_install.go`, `update_zip.go`, `update_repo.go`). `plugin.c` fournit les exports TeamSpeak 3, les hooks de session et le menu `Plugins > Relai vX.Y.Z`.
 
 Règles de dépendances :
 
@@ -72,6 +72,7 @@ Le module `qt/relai-qt.dll` utilise Qt 5.15.2 (MSVC 2019 x64) sans `moc` ni `Q_O
 | `qt/qt_panels.cpp/.h` | Injection dans les panneaux TeamSpeak, distribution état/frame, onglets et lecteurs |
 | `qt/live_tree.cpp/.h` | Pastille de direct dans l'arbre des canaux |
 | `qt/stream_page.cpp`, `qt/stream_settings.cpp` | Onglet Stream, onglets lecteurs, paramètres du stream |
+| `qt/stream_tab_label.cpp/.h` | Libellé de l'onglet `Stream (Relai vX.Y.Z)` et alerte de mise à jour |
 | `qt/stream_fullscreen.cpp/.h` | Lecteur plein écran embarqué |
 | `qt/widgets.cpp/.h`, `qt/theme.cpp/.h` | Widgets vidéo et thème TeamSpeak |
 | `qt/dialogs.cpp`, `qt/context_menu.cpp`, `qt/viewer_menu.cpp`, `qt/video_info.cpp` | Dialogues de partage/réglages, menus contextuels, informations vidéo |
@@ -86,6 +87,7 @@ Le module `qt/relai-qt.dll` utilise Qt 5.15.2 (MSVC 2019 x64) sans `moc` ni `Q_O
 - Image décodée → `media.Manager.setFrame` → `relaiqt_set_frame` → timer GUI 8 ms → `QImage` → lecteur de l'onglet actif.
 - Action utilisateur → commande Qt → `goTs3QtCommand` → routeur de sessions → `native.App` → `media.Manager` ou commande TS6 → notification → état poussé.
 - Chargement du plugin → initialisation du dossier runtime → chargement de `relai-qt.dll` depuis le dossier des plugins → injection des panneaux dans chaque vue serveur.
+- Contrôle des mises à jour : lancement (si `showUpdateAlert`) → GET `https://api.github.com/repos/damienguyot/relai/releases/latest` → parsing du tag `vX.Y.Z-tsA.B.C` → comparaison version TS3 locale puis version plugin → état `updateVersion` → onglet `Stream` jaune. Vérification manuelle → popup native → téléchargement de `relai.zip` depuis le dépôt codé en dur → contrôle SHA256 → extraction sécurisée dans un dossier temporaire → script PowerShell qui attend la fermeture de TeamSpeak, remplace les fichiers du dossier plugins et relance TeamSpeak 3.
 
 ## Contrats
 
@@ -93,7 +95,7 @@ Le module `qt/relai-qt.dll` utilise Qt 5.15.2 (MSVC 2019 x64) sans `moc` ni `Q_O
 
 - Commandes C++ vers Go : `watch`, `leave`, `set_sound`, `set_volume`, `set_options`, `share`, `stop_share`, `toggle_pause`, `accept`, `deny`, `list_sources`, `hardware_codecs`.
 - Sorties Go vers Qt : `relaiqt_init`, `relaiqt_shutdown`, `relaiqt_set_state`, `relaiqt_set_frame`, `relaiqt_show_stream`, `relaiqt_show_info`, `relaiqt_open_options`, `relaiqt_probe`.
-- L'état JSON transmis contient l'état de connexion, les flux, les demandes, le visionnage, la publication, l'audio et le volume.
+- L'état JSON transmis contient l'état de connexion, les flux, les demandes, le visionnage, la publication, l'audio, le volume, `pluginVersion`, `showUpdateAlert` et la version disponible `updateVersion`.
 - Les trames vidéo sont en BGRA 32 bits, lignes de bas en haut, copiées sous mutex puis converties en `QImage::Format_RGB32`.
 - Le schéma `docs/contracts/qt-bridge.json` est la source unique du pont. Les fichiers `qt/qt_contract_generated.h` et `helper/cmd/ts3plugin/qt_contract_generated.go` sont générés par `scripts\relai.bat contracts`.
 
@@ -103,7 +105,7 @@ Le module `qt/relai-qt.dll` utilise Qt 5.15.2 (MSVC 2019 x64) sans `moc` ni `Q_O
 
 ### Configuration
 
-`config.json` est le seul format persistant. Champs principaux : `shareAudio`, `excludeTeamSpeak`, `volume`, `playStreamStartSound`, `playStreamStopSound`, `streamStartSoundFile`, `streamStopSoundFile`, `iceServers` et `lastStream`. Les clés inconnues des anciennes versions sont ignorées et purgées à la réécriture.
+`config.json` est le seul format persistant. Champs principaux : `shareAudio`, `excludeTeamSpeak`, `volume`, `playStreamStartSound`, `playStreamStopSound`, `streamStartSoundFile`, `streamStopSoundFile`, `showUpdateAlert`, `iceServers` et `lastStream`. Les clés inconnues des anciennes versions sont ignorées et purgées à la réécriture.
 
 Les valeurs, bornes et listes canoniques de publication vivent dans `internal/streamspec/spec.go`. `internal/media/publish_rules.go` expose les fonctions de normalisation utilisées par le moteur, le natif et la configuration. Les options Qt générées proviennent de la même source.
 
@@ -129,6 +131,7 @@ Les octets RTP reçus d'un pair distant traversent les dépacketiseurs Pion, l'a
 - Offres de visionnage : une offre SDP est limitée à une piste vidéo et une piste audio (sections `m=`), ce qui borne les récepteurs Pion et leurs tampons SRTP de 1 Mio par piste non lue.
 - Notifications TS6 : au-delà de 4 Kio de payload, les clés et valeurs des paramètres sont clonées pour chaque ligne d'un paquet multi-lignes, afin qu'une ligne courte ne retienne pas tout le tampon.
 - `plugin.log` est plafonné à 4 Mio (`helper/cmd/ts3plugin/log_limit.go`) et les statuts de publication distants sont affichés en texte brut dans les `QLabel` Qt.
+- Mises à jour : URL du dépôt et de l'API GitHub codées en dur, réponses API et checksum bornées, archive plafonnée à 256 Mio, SHA256 vérifié avant extraction, chemins `..`/absolus/lecteurs refusés, liens symboliques refusés, nombre d'entrées et taille décompressée bornés. L'archive n'est copiée dans `plugins` que par un script après fermeture de TeamSpeak, puis TeamSpeak est relancé.
 
 Les dimensions et tailles sont revalidées côté C++ avant toute allocation ou copie `QImage`.
 
