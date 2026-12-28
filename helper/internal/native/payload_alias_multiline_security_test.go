@@ -39,4 +39,28 @@ func TestStoredNotificationStringsDoNotRetainMultiLinePacket(t *testing.T) {
 	if stringWithin(storedName, streamPayload) || stringWithin(storedID, streamPayload) {
 		t.Fatalf("le flux stocke retient le paquet multi-lignes de %d octets", len(streamPayload))
 	}
+
+	longKey := strings.Repeat("K", 3000)
+	notePayload := "notifystreamstarted return_code=1 " + longKey + "=v\n" + pad
+	a.mu.Lock()
+	a.pending[1] = &pendingCmd{waitNote: "notifystreamstarted", ch: make(chan cmdResult, 1)}
+	a.mu.Unlock()
+	a.OnPacket(notePayload)
+	a.mu.Lock()
+	var storedKey string
+	if p := a.pending[1]; p != nil && len(p.notes) > 0 {
+		for k := range p.notes[0] {
+			if strings.HasPrefix(k, "KKK") {
+				storedKey = k
+			}
+		}
+	}
+	delete(a.pending, 1)
+	a.mu.Unlock()
+	if storedKey == "" {
+		t.Fatal("note correlee non stockee")
+	}
+	if stringWithin(storedKey, notePayload) {
+		t.Fatalf("la cle de note stockee retient le paquet multi-lignes de %d octets", len(notePayload))
+	}
 }

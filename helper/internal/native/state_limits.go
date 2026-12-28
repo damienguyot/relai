@@ -43,11 +43,13 @@ func truncateUTF8Bytes(s string, max int) string {
 	return s[:i]
 }
 
-// cloneParamValues detache les valeurs d'une notification volumineuse de son
-// tampon d'origine : sans cela, conserver un pseudo ou un nom court retiendrait
-// toute la charge utile jusqu'a sa suppression de l'etat.
-func cloneParamValues(params map[string]string) {
+// cloneParamValues detache les cles et valeurs d'une notification volumineuse
+// de son tampon d'origine : sans cela, conserver un pseudo, un nom court ou
+// une note correlee retiendrait toute la charge utile jusqu'a sa suppression.
+func cloneParamValues(params map[string]string) map[string]string {
+	out := make(map[string]string, len(params))
 	for k, v := range params {
-		params[k] = strings.Clone(v)
+		out[strings.Clone(k)] = strings.Clone(v)
 	}
+	return out
 }

@@ -322,7 +322,7 @@ func (a *App) onLine(ws *packetWorkspace, line string, detach bool) {
 	rec, rest, more := nextRecord(line)
 	name, params := parseLineInto(ws.maps[0], rec)
 	if detach {
-		cloneParamValues(params)
+		params = cloneParamValues(params)
 	}
 	if name == "error" {
 		a.onErrorLine(params)
@@ -346,7 +346,7 @@ func (a *App) onLine(ws *packetWorkspace, line string, detach bool) {
 		}
 		rp := parseParamsInto(ws.maps[nextIdx], rec)
 		if detach {
-			cloneParamValues(rp)
+			rp = cloneParamValues(rp)
 		}
 		for k, v := range prev {
 			if _, ok := rp[k]; !ok {
