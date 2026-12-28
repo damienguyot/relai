@@ -2,6 +2,7 @@
 
 ## 1.1.0 (2026-12-28)
 
+- Garde-fou de taille C++ : `helper/internal/archtest/cpp_function_size_test.go` analyse les sources C++ de `qt/` et `plugin/audio/` (commentaires, chaînes, macros préprocesseur et portées de classes/namespaces) et impose 200 lignes maximum par fonction via `TestCppFunctionLineLimit`, comme pour Go ; `TestCppFileLineLimit` partage le même parcours. Les fonctions trop longues ont été découpées (`qt/dialogs.cpp` : `runShareDialog` et helpers ; `plugin/audio/relai-audio.cpp` : `wmain` réparti en `parseAudioOptions`/`dispatchAudioOptions`/`runProcessLoopbackCapture` ; tests `qt/dialog_hw_test.cpp` et `qt/viewer_fullscreen_test.cpp`). Risque : un scanner lexical peut ignorer une syntaxe C++ exotique non présente ici, et les helpers ajoutés augmentent légèrement le nombre de fonctions ; rollback : revert du commit.
 - Version du plugin portée à `1.1.0` (`pluginVersion`, `plugin.c`, `CMakeLists.txt`).
 - Onglet `Stream` renommé `Stream (Relai v1.1.0)` et coloré en jaune avec le texte `Mise à jour disponible sur GitHub (vX.Y.Z)` lorsque l'alerte est active et qu'une version compatible est publiée.
 - Vérification des mises à jour au lancement via l'API GitHub (`https://api.github.com/repos/damienguyot/relai/releases/latest`) et tags `vX.Y.Z-tsA.B.C` : comparaison de la version TS3 puis de la version du plugin. Aucune mise à jour automatique.

@@ -60,91 +60,150 @@ QWidget* sliderRow(QWidget* parent, QSlider* slider, QLabel*& pctLabel) {
     return box;
 }
 
-} // namespace
+struct ShareAppRow {
+    QCheckBox* chk = nullptr;
+    QSlider* slider = nullptr;
+    uint32_t pid = 0;
+    QString name;
+};
 
-bool runShareDialog(QWidget* parent, const QJsonObject& state, const QJsonObject& sources, QJsonObject* outPayload) {
-    QDialog dlg(parent);
-    dlg.setWindowTitle(trText("Relai - Partager"));
-    dlg.setModal(true);
-    dlg.resize(820, 640);
+struct ShareForm {
+    QDialog* dlg = nullptr;
+    QStackedWidget* stack = nullptr;
+    QLineEdit* nameEdit = nullptr;
+    QCheckBox* cursorChk = nullptr;
+    QComboBox* viewMode = nullptr;
+    QTabWidget* srcTabs = nullptr;
+    SourceListWidget* screensList = nullptr;
+    SourceListWidget* windowsList = nullptr;
+    SourceListWidget* camerasList = nullptr;
+    QComboBox* resolution = nullptr;
+    QComboBox* fps = nullptr;
+    QComboBox* codec = nullptr;
+    QCheckBox* hwChk = nullptr;
+    QCheckBox* debugChk = nullptr;
+    QSpinBox* bitrate = nullptr;
+    QComboBox* audioBitrate = nullptr;
+    QComboBox* privacy = nullptr;
+    QSpinBox* viewerLimit = nullptr;
+    QCheckBox* audioChk = nullptr;
+    QComboBox* audioMode = nullptr;
+    QSlider* masterSlider = nullptr;
+    QLabel* masterPct = nullptr;
+    QList<ShareAppRow> appRows;
+    QJsonObject hwSupport;
+    bool hwPending = false;
+    QPushButton* closeBtn = nullptr;
+    QPushButton* nextBtn = nullptr;
+    QPushButton* cancelBtn = nullptr;
+    QPushButton* shareBtn = nullptr;
+};
 
-    auto* root = new QVBoxLayout(&dlg);
-    root->setContentsMargins(18, 16, 18, 16);
-    root->setSpacing(10);
+void updateShareHardware(ShareForm& f) {
+    const QString id = f.codec->currentData().toString();
+    const QString encoder = f.hwSupport.value(id).toString();
+    const bool available = f.hwPending ? (id != QLatin1String(kStreamCodecVp8)) : !encoder.isEmpty();
+    f.hwChk->setEnabled(available);
+    if (!available)
+        f.hwChk->setChecked(false);
+    if (f.hwPending) {
+        f.hwChk->setToolTip(trText("Verification du materiel (GPU) en cours..."));
+    } else if (available) {
+        f.hwChk->setToolTip(trText("Encodeur materiel verifie : ") + encoder);
+    } else {
+        QString detail = trText("Aucun encodeur materiel verifie pour ce codec (repli logiciel)");
+        if (id == QLatin1String(kStreamCodecVp8)) {
+            detail = trText("VP8 n'a pas d'encodeur materiel GPU : choisissez H264 ou AV1");
+        }
+        QStringList avail;
+        for (const char* key : {"h264", "av1", "vp9"}) {
+            const QString enc = f.hwSupport.value(QLatin1String(key)).toString();
+            if (!enc.isEmpty())
+                avail.append(QString::fromLatin1(key) + QStringLiteral("=") + enc);
+        }
+        if (!avail.isEmpty())
+            detail += trText(" (disponibles : ") + avail.join(trText(", ")) + QStringLiteral(")");
+        f.hwChk->setToolTip(detail);
+    }
+}
 
-    auto* stack = new QStackedWidget(&dlg);
-    stack->setObjectName(QStringLiteral("relaiShareStack"));
-    root->addWidget(stack, 1);
+void updateShareAudio(ShareForm& f) {
+    const bool on = f.audioChk->isChecked();
+    f.audioMode->setEnabled(on);
+    f.audioBitrate->setEnabled(on);
+    f.masterSlider->setEnabled(on);
+    f.masterPct->setEnabled(on);
+    const bool selected = on && f.audioMode->currentIndex() == 1;
+    for (const ShareAppRow& row : f.appRows) {
+        row.chk->setEnabled(selected);
+        row.slider->setEnabled(selected && row.chk->isChecked());
+    }
+}
+
+QWidget* buildShareSourcePage(ShareForm& f, QWidget* stack, const QJsonObject& sources) {
     auto* sourcePage = new QWidget(stack);
     sourcePage->setObjectName(QStringLiteral("relaiShareSourcePage"));
     auto* sourceLay = new QVBoxLayout(sourcePage);
     sourceLay->setContentsMargins(0, 0, 0, 0);
     sourceLay->setSpacing(10);
-    auto* settingsPage = new QWidget(stack);
-    settingsPage->setObjectName(QStringLiteral("relaiShareSettingsPage"));
-    auto* settingsLay = new QVBoxLayout(settingsPage);
-    settingsLay->setContentsMargins(0, 0, 0, 0);
-    settingsLay->setSpacing(10);
-    stack->addWidget(sourcePage);
-    stack->addWidget(settingsPage);
 
     // Etape 1 : nom, curseur et selection de la source.
     auto* topRow = new QHBoxLayout();
-    auto* nameLabel = new QLabel(trText("Nom du flux"), &dlg);
-    auto* nameEdit = new QLineEdit(trText(kStreamDefaultName), &dlg);
-    nameEdit->setObjectName(QStringLiteral("relaiShareName"));
-    nameEdit->setMaxLength(kStreamNameMaxLength);
-    auto* cursorChk = new QCheckBox(trText("Afficher le curseur"), &dlg);
-    cursorChk->setObjectName(QStringLiteral("relaiShareCursor"));
-    cursorChk->setChecked(true);
+    auto* nameLabel = new QLabel(trText("Nom du flux"), f.dlg);
+    f.nameEdit = new QLineEdit(trText(kStreamDefaultName), f.dlg);
+    f.nameEdit->setObjectName(QStringLiteral("relaiShareName"));
+    f.nameEdit->setMaxLength(kStreamNameMaxLength);
+    f.cursorChk = new QCheckBox(trText("Afficher le curseur"), f.dlg);
+    f.cursorChk->setObjectName(QStringLiteral("relaiShareCursor"));
+    f.cursorChk->setChecked(true);
     topRow->addWidget(nameLabel);
-    topRow->addWidget(nameEdit, 1);
+    topRow->addWidget(f.nameEdit, 1);
     topRow->addSpacing(12);
-    topRow->addWidget(cursorChk);
+    topRow->addWidget(f.cursorChk);
     sourceLay->addLayout(topRow);
 
     auto* sourceHeader = new QHBoxLayout();
-    auto* srcLabel = new QLabel(trText("Source"), &dlg);
-    auto* viewLabel = new QLabel(trText("Affichage"), &dlg);
-    auto* viewMode = new QComboBox(&dlg);
-    viewMode->setObjectName(QStringLiteral("relaiSourceViewMode"));
-    viewMode->addItem(trText("Liste"), QStringLiteral("list"));
-    viewMode->addItem(trText("Tuiles"), QStringLiteral("tiles"));
+    auto* srcLabel = new QLabel(trText("Source"), f.dlg);
+    auto* viewLabel = new QLabel(trText("Affichage"), f.dlg);
+    f.viewMode = new QComboBox(f.dlg);
+    f.viewMode->setObjectName(QStringLiteral("relaiSourceViewMode"));
+    f.viewMode->addItem(trText("Liste"), QStringLiteral("list"));
+    f.viewMode->addItem(trText("Tuiles"), QStringLiteral("tiles"));
     sourceHeader->addWidget(srcLabel);
     sourceHeader->addStretch(1);
     sourceHeader->addWidget(viewLabel);
-    sourceHeader->addWidget(viewMode);
+    sourceHeader->addWidget(f.viewMode);
     sourceLay->addLayout(sourceHeader);
 
-    auto* srcTabs = new QTabWidget(&dlg);
-    srcTabs->setObjectName(QStringLiteral("relaiSourceTabs"));
-    srcTabs->setMinimumHeight(300);
-    auto* screensList = new SourceListWidget(QStringLiteral("screen"), srcTabs);
-    screensList->setObjectName(QStringLiteral("relaiSourceScreens"));
-    auto* windowsList = new SourceListWidget(QStringLiteral("window"), srcTabs);
-    windowsList->setObjectName(QStringLiteral("relaiSourceWindows"));
-    auto* camerasList = new SourceListWidget(QStringLiteral("camera"), srcTabs);
-    camerasList->setObjectName(QStringLiteral("relaiSourceCameras"));
+    f.srcTabs = new QTabWidget(f.dlg);
+    f.srcTabs->setObjectName(QStringLiteral("relaiSourceTabs"));
+    f.srcTabs->setMinimumHeight(300);
+    f.screensList = new SourceListWidget(QStringLiteral("screen"), f.srcTabs);
+    f.screensList->setObjectName(QStringLiteral("relaiSourceScreens"));
+    f.windowsList = new SourceListWidget(QStringLiteral("window"), f.srcTabs);
+    f.windowsList->setObjectName(QStringLiteral("relaiSourceWindows"));
+    f.camerasList = new SourceListWidget(QStringLiteral("camera"), f.srcTabs);
+    f.camerasList->setObjectName(QStringLiteral("relaiSourceCameras"));
 
-    screensList->addSourceItem(trText("Ecran entier (tous les moniteurs)"), QStringLiteral("screen"),
-                               QVariantMap{{QLatin1String(qt_contract::kKind), QStringLiteral("screen")}});
+    f.screensList->addSourceItem(trText("Ecran entier (tous les moniteurs)"), QStringLiteral("screen"),
+                                 QVariantMap{{QLatin1String(qt_contract::kKind), QStringLiteral("screen")}});
     for (const QJsonValue& v : sources.value(QLatin1String(qt_contract::kMonitors)).toArray()) {
         const QJsonObject mon = v.toObject();
         const QJsonObject src = mon.value(QLatin1String(qt_contract::kSource)).toObject();
         const QRect rect(src[QLatin1String(qt_contract::kLeft)].toInt(), src[QLatin1String(qt_contract::kTop)].toInt(),
                          src[QLatin1String(qt_contract::kWidth)].toInt(),
                          src[QLatin1String(qt_contract::kHeight)].toInt());
-        screensList->addSourceItem(mon.value(QLatin1String(qt_contract::kLabel)).toString(), QStringLiteral("monitor"),
-                                   src.toVariantMap(), rect);
+        f.screensList->addSourceItem(mon.value(QLatin1String(qt_contract::kLabel)).toString(),
+                                     QStringLiteral("monitor"), src.toVariantMap(), rect);
     }
     for (const QJsonValue& v : sources.value(QLatin1String(qt_contract::kWindows)).toArray()) {
         const QString title = v.toString();
         if (title.isEmpty())
             continue;
-        windowsList->addSourceItem(trText("Fenetre : ") + title, QStringLiteral("window"),
-                                   QVariantMap{{QLatin1String(qt_contract::kKind), QStringLiteral("window")},
-                                               {QLatin1String(qt_contract::kTitle), title}},
-                                   QRect(), title);
+        f.windowsList->addSourceItem(trText("Fenetre : ") + title, QStringLiteral("window"),
+                                     QVariantMap{{QLatin1String(qt_contract::kKind), QStringLiteral("window")},
+                                                 {QLatin1String(qt_contract::kTitle), title}},
+                                     QRect(), title);
     }
     bool hasCameras = false;
     for (const QJsonValue& v : sources.value(QLatin1String(qt_contract::kCameras)).toArray()) {
@@ -152,90 +211,94 @@ bool runShareDialog(QWidget* parent, const QJsonObject& state, const QJsonObject
         if (name.isEmpty())
             continue;
         hasCameras = true;
-        camerasList->addSourceItem(name, QStringLiteral("camera"),
-                                   QVariantMap{{QLatin1String(qt_contract::kKind), QStringLiteral("camera")},
-                                               {QLatin1String(qt_contract::kName), name}});
+        f.camerasList->addSourceItem(name, QStringLiteral("camera"),
+                                     QVariantMap{{QLatin1String(qt_contract::kKind), QStringLiteral("camera")},
+                                                 {QLatin1String(qt_contract::kName), name}});
     }
     if (!hasCameras)
-        camerasList->addPlaceholderItem(trText("Aucune camera detectee (capture camera non disponible)"));
-    if (screensList->count() > 0)
-        screensList->setCurrentRow(0);
-    if (windowsList->count() > 0)
-        windowsList->setCurrentRow(0);
-    srcTabs->addTab(screensList, trText("\u00c9crans"));
-    srcTabs->addTab(windowsList, trText("Fen\u00eatres"));
-    srcTabs->addTab(camerasList, trText("Cam\u00e9ra"));
-    QObject::connect(viewMode, QOverload<int>::of(&QComboBox::currentIndexChanged), &dlg,
-                     [viewMode, screensList, windowsList, camerasList](int) {
-                         const bool tiles = viewMode->currentData().toString() == QLatin1String("tiles");
-                         screensList->setTileMode(tiles);
-                         windowsList->setTileMode(tiles);
-                         camerasList->setTileMode(tiles);
-                     });
-    viewMode->setCurrentIndex(viewMode->findData(QStringLiteral("tiles")));
-    screensList->schedulePreviews();
-    windowsList->schedulePreviews();
-    camerasList->schedulePreviews();
-    sourceLay->addWidget(srcTabs, 1);
+        f.camerasList->addPlaceholderItem(trText("Aucune camera detectee (capture camera non disponible)"));
+    if (f.screensList->count() > 0)
+        f.screensList->setCurrentRow(0);
+    if (f.windowsList->count() > 0)
+        f.windowsList->setCurrentRow(0);
+    f.srcTabs->addTab(f.screensList, trText("\u00c9crans"));
+    f.srcTabs->addTab(f.windowsList, trText("Fen\u00eatres"));
+    f.srcTabs->addTab(f.camerasList, trText("Cam\u00e9ra"));
+    QObject::connect(f.viewMode, QOverload<int>::of(&QComboBox::currentIndexChanged), f.dlg, [&f](int) {
+        const bool tiles = f.viewMode->currentData().toString() == QLatin1String("tiles");
+        f.screensList->setTileMode(tiles);
+        f.windowsList->setTileMode(tiles);
+        f.camerasList->setTileMode(tiles);
+    });
+    f.viewMode->setCurrentIndex(f.viewMode->findData(QStringLiteral("tiles")));
+    f.screensList->schedulePreviews();
+    f.windowsList->schedulePreviews();
+    f.camerasList->schedulePreviews();
+    sourceLay->addWidget(f.srcTabs, 1);
 
     auto* sourceBtnRow = new QHBoxLayout();
-    auto* closeBtn = new QPushButton(trText("Fermer"), sourcePage);
-    auto* nextBtn = new QPushButton(trText("Suivant"), sourcePage);
-    nextBtn->setObjectName(QStringLiteral("relaiShareNext"));
-    nextBtn->setDefault(true);
+    f.closeBtn = new QPushButton(trText("Fermer"), sourcePage);
+    f.nextBtn = new QPushButton(trText("Suivant"), sourcePage);
+    f.nextBtn->setObjectName(QStringLiteral("relaiShareNext"));
+    f.nextBtn->setDefault(true);
     sourceBtnRow->addStretch(1);
-    sourceBtnRow->addWidget(closeBtn);
-    sourceBtnRow->addWidget(nextBtn);
+    sourceBtnRow->addWidget(f.closeBtn);
+    sourceBtnRow->addWidget(f.nextBtn);
     sourceLay->addLayout(sourceBtnRow);
+    return sourcePage;
+}
 
+void buildShareVideoSection(ShareForm& f, QVBoxLayout* settingsLay, const QJsonObject& state,
+                            const QJsonObject& sources) {
     // Parametres video (etape 2)
     auto* grid = new QGridLayout();
     grid->setHorizontalSpacing(10);
     grid->setVerticalSpacing(8);
 
-    auto* resolution = new QComboBox(&dlg);
-    resolution->setObjectName(QStringLiteral("relaiShareResolution"));
+    f.resolution = new QComboBox(f.dlg);
+    f.resolution->setObjectName(QStringLiteral("relaiShareResolution"));
     for (const StreamTextOption& opt : kStreamResolutionOptions)
-        resolution->addItem(trText(opt.label), QString::fromLatin1(opt.value));
-    resolution->setCurrentIndex(resolution->findData(QString::fromLatin1(kStreamDefaultResolution)));
-    auto* fps = new QComboBox(&dlg);
-    fps->setObjectName(QStringLiteral("relaiShareFps"));
+        f.resolution->addItem(trText(opt.label), QString::fromLatin1(opt.value));
+    f.resolution->setCurrentIndex(f.resolution->findData(QString::fromLatin1(kStreamDefaultResolution)));
+    f.fps = new QComboBox(f.dlg);
+    f.fps->setObjectName(QStringLiteral("relaiShareFps"));
     for (const StreamIntOption& opt : kStreamFpsOptions)
-        fps->addItem(QString::fromLatin1(opt.label), opt.value);
-    fps->setCurrentIndex(fps->findData(kStreamDefaultFps));
-    auto* codec = new QComboBox(&dlg);
-    codec->setObjectName(QStringLiteral("relaiShareCodec"));
+        f.fps->addItem(QString::fromLatin1(opt.label), opt.value);
+    f.fps->setCurrentIndex(f.fps->findData(kStreamDefaultFps));
+    f.codec = new QComboBox(f.dlg);
+    f.codec->setObjectName(QStringLiteral("relaiShareCodec"));
     for (const StreamTextOption& opt : kStreamCodecOptions)
-        codec->addItem(trText(opt.label), QString::fromLatin1(opt.value));
-    codec->setCurrentIndex(codec->findData(QString::fromLatin1(kStreamDefaultCodec)));
-    streamPopulateFpsCombo(fps, codec->currentData().toString(), fps->currentData().toInt());
-    auto* hwChk = new QCheckBox(trText("Encodage materiel (GPU)"), &dlg);
-    hwChk->setObjectName(QStringLiteral("relaiShareHardware"));
-    auto* debugChk = new QCheckBox(trText("Logging"), &dlg);
-    debugChk->setObjectName(QStringLiteral("relaiShareDebug"));
-    debugChk->setToolTip(trText("Désactivé : journalise seulement les lignes INFO et ERREUR. Activé : ajoute les WARN, "
-                                "DEBUG et toutes les lignes rx/tx."));
+        f.codec->addItem(trText(opt.label), QString::fromLatin1(opt.value));
+    f.codec->setCurrentIndex(f.codec->findData(QString::fromLatin1(kStreamDefaultCodec)));
+    streamPopulateFpsCombo(f.fps, f.codec->currentData().toString(), f.fps->currentData().toInt());
+    f.hwChk = new QCheckBox(trText("Encodage materiel (GPU)"), f.dlg);
+    f.hwChk->setObjectName(QStringLiteral("relaiShareHardware"));
+    f.debugChk = new QCheckBox(trText("Logging"), f.dlg);
+    f.debugChk->setObjectName(QStringLiteral("relaiShareDebug"));
+    f.debugChk->setToolTip(
+        trText("D\u00e9sactiv\u00e9 : journalise seulement les lignes INFO et ERREUR. Activ\u00e9 : ajoute les WARN, "
+               "DEBUG et toutes les lignes rx/tx."));
 
-    auto* bitrate = new QSpinBox(&dlg);
-    bitrate->setObjectName(QStringLiteral("relaiShareBitrate"));
-    bitrate->setRange(kStreamBitrateMinKbps, kStreamBitrateMaxKbps);
-    bitrate->setSingleStep(kStreamBitrateStepKbps);
-    bitrate->setValue(kStreamDefaultBitrateKbps);
-    auto* audioBitrate = new QComboBox(&dlg);
-    audioBitrate->setObjectName(QStringLiteral("relaiShareAudioBitrate"));
+    f.bitrate = new QSpinBox(f.dlg);
+    f.bitrate->setObjectName(QStringLiteral("relaiShareBitrate"));
+    f.bitrate->setRange(kStreamBitrateMinKbps, kStreamBitrateMaxKbps);
+    f.bitrate->setSingleStep(kStreamBitrateStepKbps);
+    f.bitrate->setValue(kStreamDefaultBitrateKbps);
+    f.audioBitrate = new QComboBox(f.dlg);
+    f.audioBitrate->setObjectName(QStringLiteral("relaiShareAudioBitrate"));
     for (const StreamIntOption& opt : kStreamAudioBitrateOptions)
-        audioBitrate->addItem(QString::fromLatin1(opt.label), opt.value);
-    audioBitrate->setCurrentIndex(audioBitrate->findData(kStreamDefaultAudioBitrateKbps));
-    auto* privacy = new QComboBox(&dlg);
-    privacy->setObjectName(QStringLiteral("relaiSharePrivacy"));
+        f.audioBitrate->addItem(QString::fromLatin1(opt.label), opt.value);
+    f.audioBitrate->setCurrentIndex(f.audioBitrate->findData(kStreamDefaultAudioBitrateKbps));
+    f.privacy = new QComboBox(f.dlg);
+    f.privacy->setObjectName(QStringLiteral("relaiSharePrivacy"));
     for (const StreamIntOption& opt : kStreamAccessibilityOptions)
-        privacy->addItem(trText(opt.label), opt.value);
-    auto* mode = new QComboBox(&dlg);
+        f.privacy->addItem(trText(opt.label), opt.value);
+    auto* mode = new QComboBox(f.dlg);
     mode->addItem(trText("P2P"));
-    auto* viewerLimit = new QSpinBox(&dlg);
-    viewerLimit->setObjectName(QStringLiteral("relaiShareViewerLimit"));
-    viewerLimit->setRange(0, kStreamViewerLimitMax);
-    viewerLimit->setValue(0);
+    f.viewerLimit = new QSpinBox(f.dlg);
+    f.viewerLimit->setObjectName(QStringLiteral("relaiShareViewerLimit"));
+    f.viewerLimit->setRange(0, kStreamViewerLimitMax);
+    f.viewerLimit->setValue(0);
 
     // Derniers reglages utilises (config.json cote Go) : pre-remplit les
     // inputs du dialogue a l'ouverture.
@@ -244,56 +307,56 @@ bool runShareDialog(QWidget* parent, const QJsonObject& state, const QJsonObject
         if (last.contains(QLatin1String(qt_contract::kName))) {
             const QString savedName = last.value(QLatin1String(qt_contract::kName)).toString();
             if (!savedName.isEmpty())
-                nameEdit->setText(savedName);
+                f.nameEdit->setText(savedName);
         }
         if (last.contains(QLatin1String(qt_contract::kHideCursor)))
-            cursorChk->setChecked(!last.value(QLatin1String(qt_contract::kHideCursor)).toBool());
+            f.cursorChk->setChecked(!last.value(QLatin1String(qt_contract::kHideCursor)).toBool());
         if (last.contains(QLatin1String(qt_contract::kDebug)))
-            debugChk->setChecked(last.value(QLatin1String(qt_contract::kDebug)).toBool());
+            f.debugChk->setChecked(last.value(QLatin1String(qt_contract::kDebug)).toBool());
         if (last.contains(QLatin1String(qt_contract::kResolution))) {
             const QString savedRes = last.value(QLatin1String(qt_contract::kResolution)).toString();
-            const int ri = resolution->findData(savedRes);
+            const int ri = f.resolution->findData(savedRes);
             if (ri >= 0)
-                resolution->setCurrentIndex(ri);
+                f.resolution->setCurrentIndex(ri);
         }
         if (last.contains(QLatin1String(qt_contract::kFps))) {
-            const int fi = fps->findData(last.value(QLatin1String(qt_contract::kFps)).toInt());
+            const int fi = f.fps->findData(last.value(QLatin1String(qt_contract::kFps)).toInt());
             if (fi >= 0)
-                fps->setCurrentIndex(fi);
+                f.fps->setCurrentIndex(fi);
         }
         if (last.contains(QLatin1String(qt_contract::kVideoCodec))) {
-            const int ci = codec->findData(last.value(QLatin1String(qt_contract::kVideoCodec)).toString());
+            const int ci = f.codec->findData(last.value(QLatin1String(qt_contract::kVideoCodec)).toString());
             if (ci >= 0)
-                codec->setCurrentIndex(ci);
+                f.codec->setCurrentIndex(ci);
         }
         if (last.contains(QLatin1String(qt_contract::kHardware)))
-            hwChk->setChecked(last.value(QLatin1String(qt_contract::kHardware)).toBool());
+            f.hwChk->setChecked(last.value(QLatin1String(qt_contract::kHardware)).toBool());
         if (last.contains(QLatin1String(qt_contract::kBitrate)))
-            bitrate->setValue(streamBitrateBpsToKbps(last.value(QLatin1String(qt_contract::kBitrate)).toInt()));
+            f.bitrate->setValue(streamBitrateBpsToKbps(last.value(QLatin1String(qt_contract::kBitrate)).toInt()));
         if (last.contains(QLatin1String(qt_contract::kAudioBitrateKbps))) {
-            const int ai = audioBitrate->findData(last.value(QLatin1String(qt_contract::kAudioBitrateKbps)).toInt());
+            const int ai = f.audioBitrate->findData(last.value(QLatin1String(qt_contract::kAudioBitrateKbps)).toInt());
             if (ai >= 0)
-                audioBitrate->setCurrentIndex(ai);
+                f.audioBitrate->setCurrentIndex(ai);
         }
         if (last.contains(QLatin1String(qt_contract::kAccessibility))) {
-            const int pi = privacy->findData(last.value(QLatin1String(qt_contract::kAccessibility)).toInt());
+            const int pi = f.privacy->findData(last.value(QLatin1String(qt_contract::kAccessibility)).toInt());
             if (pi >= 0)
-                privacy->setCurrentIndex(pi);
+                f.privacy->setCurrentIndex(pi);
         }
         if (last.contains(QLatin1String(qt_contract::kViewerLimit)))
-            viewerLimit->setValue(last.value(QLatin1String(qt_contract::kViewerLimit)).toInt());
+            f.viewerLimit->setValue(last.value(QLatin1String(qt_contract::kViewerLimit)).toInt());
     }
-    streamPopulateFpsCombo(fps, codec->currentData().toString(), fps->currentData().toInt());
+    streamPopulateFpsCombo(f.fps, f.codec->currentData().toString(), f.fps->currentData().toInt());
 
-    settingsLay->addWidget(sectionLabel(trText("Vidéo"), &dlg));
-    grid->addWidget(fieldBox(trText("Résolution"), resolution, &dlg), 0, 0);
-    grid->addWidget(fieldBox(trText("FPS"), fps, &dlg), 0, 1);
-    grid->addWidget(fieldBox(trText("Codec"), codec, &dlg), 0, 2);
-    grid->addWidget(hwChk, 0, 3, Qt::AlignBottom);
-    grid->addWidget(fieldBox(trText("Débit vidéo (Kbps)"), bitrate, &dlg), 1, 0);
-    grid->addWidget(fieldBox(trText("Confidentialité"), privacy, &dlg), 1, 1);
-    grid->addWidget(fieldBox(trText("Connexion"), mode, &dlg), 1, 2);
-    grid->addWidget(fieldBox(trText("Limite spectateurs"), viewerLimit, &dlg), 1, 3);
+    settingsLay->addWidget(sectionLabel(trText("Vid\u00e9o"), f.dlg));
+    grid->addWidget(fieldBox(trText("R\u00e9solution"), f.resolution, f.dlg), 0, 0);
+    grid->addWidget(fieldBox(trText("FPS"), f.fps, f.dlg), 0, 1);
+    grid->addWidget(fieldBox(trText("Codec"), f.codec, f.dlg), 0, 2);
+    grid->addWidget(f.hwChk, 0, 3, Qt::AlignBottom);
+    grid->addWidget(fieldBox(trText("D\u00e9bit vid\u00e9o (Kbps)"), f.bitrate, f.dlg), 1, 0);
+    grid->addWidget(fieldBox(trText("Confidentialit\u00e9"), f.privacy, f.dlg), 1, 1);
+    grid->addWidget(fieldBox(trText("Connexion"), mode, f.dlg), 1, 2);
+    grid->addWidget(fieldBox(trText("Limite spectateurs"), f.viewerLimit, f.dlg), 1, 3);
     grid->setColumnStretch(0, 1);
     grid->setColumnStretch(1, 1);
     grid->setColumnStretch(2, 1);
@@ -303,118 +366,84 @@ bool runShareDialog(QWidget* parent, const QJsonObject& state, const QJsonObject
     // Verification materielle par codec : fournie par Go (sondes reelles en
     // arriere-plan, cachees par chemin ffmpeg) ; le controle est desactive et
     // decoche si le codec choisi n'a pas d'encodeur materiel verifie.
-    // (Le detail des encodeurs verifies est expose dans l'infobulle, y compris
-    // quand VP8 est selectionne.)
-    QJsonObject hwSupport = sources.value(QLatin1String(qt_contract::kHardwareCodecs)).toObject();
-    bool hwPending = sources.value(QLatin1String(qt_contract::kHardwarePending)).toBool();
-    auto updateHardware = [&]() {
-        const QString id = codec->currentData().toString();
-        const QString encoder = hwSupport.value(id).toString();
-        const bool available = hwPending ? (id != QLatin1String(kStreamCodecVp8)) : !encoder.isEmpty();
-        hwChk->setEnabled(available);
-        if (!available)
-            hwChk->setChecked(false);
-        if (hwPending) {
-            hwChk->setToolTip(trText("Verification du materiel (GPU) en cours..."));
-        } else if (available) {
-            hwChk->setToolTip(trText("Encodeur materiel verifie : ") + encoder);
-        } else {
-            QString detail = trText("Aucun encodeur materiel verifie pour ce codec (repli logiciel)");
-            if (id == QLatin1String(kStreamCodecVp8)) {
-                detail = trText("VP8 n'a pas d'encodeur materiel GPU : choisissez H264 ou AV1");
-            }
-            QStringList avail;
-            for (const char* key : {"h264", "av1", "vp9"}) {
-                const QString enc = hwSupport.value(QLatin1String(key)).toString();
-                if (!enc.isEmpty())
-                    avail.append(QString::fromLatin1(key) + QStringLiteral("=") + enc);
-            }
-            if (!avail.isEmpty())
-                detail += trText(" (disponibles : ") + avail.join(trText(", ")) + QStringLiteral(")");
-            hwChk->setToolTip(detail);
-        }
-    };
-    QObject::connect(codec, QOverload<int>::of(&QComboBox::currentIndexChanged), &dlg,
-                     [&updateHardware, fps, codec](int) {
-                         streamPopulateFpsCombo(fps, codec->currentData().toString(), fps->currentData().toInt());
-                         updateHardware();
-                     });
-    updateHardware();
-    QTimer hwTimer(&dlg);
-    hwTimer.setInterval(120);
-    QObject::connect(&hwTimer, &QTimer::timeout, &dlg, [&]() {
+    f.hwSupport = sources.value(QLatin1String(qt_contract::kHardwareCodecs)).toObject();
+    f.hwPending = sources.value(QLatin1String(qt_contract::kHardwarePending)).toBool();
+    QObject::connect(f.codec, QOverload<int>::of(&QComboBox::currentIndexChanged), f.dlg, [&f](int) {
+        streamPopulateFpsCombo(f.fps, f.codec->currentData().toString(), f.fps->currentData().toInt());
+        updateShareHardware(f);
+    });
+    updateShareHardware(f);
+    auto* hwTimer = new QTimer(f.dlg);
+    hwTimer->setInterval(120);
+    QObject::connect(hwTimer, &QTimer::timeout, f.dlg, [&f, hwTimer]() {
         const QString resp = qtCommand(QLatin1String(qt_contract::kCmdHardwareCodecs));
         const QJsonDocument doc = QJsonDocument::fromJson(resp.toUtf8());
         if (!doc.isObject())
             return;
         const QJsonObject obj = doc.object();
-        hwSupport = obj.value(QLatin1String(qt_contract::kHardwareCodecs)).toObject();
-        hwPending = obj.value(QLatin1String(qt_contract::kHardwarePending)).toBool(false);
-        updateHardware();
-        if (!hwPending)
-            hwTimer.stop();
+        f.hwSupport = obj.value(QLatin1String(qt_contract::kHardwareCodecs)).toObject();
+        f.hwPending = obj.value(QLatin1String(qt_contract::kHardwarePending)).toBool(false);
+        updateShareHardware(f);
+        if (!f.hwPending)
+            hwTimer->stop();
     });
-    if (hwPending)
-        hwTimer.start();
+    if (f.hwPending)
+        hwTimer->start();
+}
 
+void buildShareAudioSection(ShareForm& f, QVBoxLayout* settingsLay, const QJsonObject& state,
+                            const QJsonObject& sources) {
     // Audio
     settingsLay->addSpacing(12);
-    settingsLay->addWidget(sectionLabel(trText("Audio"), &dlg));
+    settingsLay->addWidget(sectionLabel(trText("Audio"), f.dlg));
     auto* audioTop = new QHBoxLayout();
-    auto* audioChk = new QCheckBox(trText("Partager le son systeme"), &dlg);
-    audioChk->setObjectName(QStringLiteral("relaiShareAudio"));
-    audioChk->setChecked(state.value(QLatin1String(qt_contract::kShareAudioDefault)).toBool());
-    auto* audioModeLabel = new QLabel(trText("Audio des applications"), &dlg);
-    auto* audioMode = new QComboBox(&dlg);
-    audioMode->setObjectName(QStringLiteral("relaiShareAudioMode"));
-    audioMode->addItems({trText("Tous les sons systeme (hors TeamSpeak)"), trText("Applications selectionnees")});
-    audioTop->addWidget(audioChk);
+    f.audioChk = new QCheckBox(trText("Partager le son systeme"), f.dlg);
+    f.audioChk->setObjectName(QStringLiteral("relaiShareAudio"));
+    f.audioChk->setChecked(state.value(QLatin1String(qt_contract::kShareAudioDefault)).toBool());
+    auto* audioModeLabel = new QLabel(trText("Audio des applications"), f.dlg);
+    f.audioMode = new QComboBox(f.dlg);
+    f.audioMode->setObjectName(QStringLiteral("relaiShareAudioMode"));
+    f.audioMode->addItems({trText("Tous les sons systeme (hors TeamSpeak)"), trText("Applications selectionnees")});
+    audioTop->addWidget(f.audioChk);
     audioTop->addStretch(1);
     audioTop->addWidget(audioModeLabel);
-    audioTop->addWidget(audioMode);
+    audioTop->addWidget(f.audioMode);
     settingsLay->addLayout(audioTop);
 
     auto* audioBitrateRow = new QHBoxLayout();
-    auto* audioBitrateLabel = new QLabel(trText("Débit audio (Kbps)"), &dlg);
+    auto* audioBitrateLabel = new QLabel(trText("D\u00e9bit audio (Kbps)"), f.dlg);
     audioBitrateRow->addWidget(audioBitrateLabel);
-    audioBitrateRow->addWidget(audioBitrate);
+    audioBitrateRow->addWidget(f.audioBitrate);
     audioBitrateRow->addStretch(1);
     settingsLay->addLayout(audioBitrateRow);
 
     auto* masterRow = new QHBoxLayout();
-    auto* masterSlider = new QSlider(Qt::Horizontal, &dlg);
-    masterSlider->setObjectName(QStringLiteral("relaiShareMasterVolume"));
-    masterSlider->setRange(0, 100);
-    masterSlider->setValue(100);
-    auto* masterPct = new QLabel(QStringLiteral("100%"), &dlg);
-    masterPct->setMinimumWidth(38);
-    QObject::connect(masterSlider, &QSlider::valueChanged, masterPct,
-                     [masterPct](int v) { masterPct->setText(QString::number(v) + "%"); });
-    masterRow->addWidget(new QLabel(trText("Volume principal"), &dlg));
-    masterRow->addWidget(masterSlider, 1);
-    masterRow->addWidget(masterPct);
+    f.masterSlider = new QSlider(Qt::Horizontal, f.dlg);
+    f.masterSlider->setObjectName(QStringLiteral("relaiShareMasterVolume"));
+    f.masterSlider->setRange(0, 100);
+    f.masterSlider->setValue(100);
+    f.masterPct = new QLabel(QStringLiteral("100%"), f.dlg);
+    f.masterPct->setMinimumWidth(38);
+    QObject::connect(f.masterSlider, &QSlider::valueChanged, f.masterPct,
+                     [pct = f.masterPct](int v) { pct->setText(QString::number(v) + "%"); });
+    masterRow->addWidget(new QLabel(trText("Volume principal"), f.dlg));
+    masterRow->addWidget(f.masterSlider, 1);
+    masterRow->addWidget(f.masterPct);
     settingsLay->addLayout(masterRow);
 
-    auto* appsTitle = new QLabel(trText("Applications audio actives"), &dlg);
+    auto* appsTitle = new QLabel(trText("Applications audio actives"), f.dlg);
     settingsLay->addWidget(appsTitle);
 
-    struct AppRow {
-        QCheckBox* chk = nullptr;
-        QSlider* slider = nullptr;
-        uint32_t pid = 0;
-        QString name;
-    };
-    QList<AppRow> appRows;
-    auto* appsBox = new QWidget(&dlg);
+    auto* appsBox = new QWidget(f.dlg);
     auto* appsLay = new QVBoxLayout(appsBox);
     appsLay->setContentsMargins(0, 0, 0, 0);
     appsLay->setSpacing(4);
     const QJsonArray audioApps = sources.value(QLatin1String(qt_contract::kAudioApps)).toArray();
     for (const QJsonValue& v : audioApps) {
-        if (appRows.size() >= 7)
+        if (f.appRows.size() >= 7)
             break;
         const QJsonObject app = v.toObject();
-        AppRow row;
+        ShareAppRow row;
         row.pid = static_cast<uint32_t>(app.value(QLatin1String(qt_contract::kPid)).toDouble());
         row.name = app.value(QLatin1String(qt_contract::kName)).toString();
         auto* rowW = new QWidget(appsBox);
@@ -432,123 +461,158 @@ bool runShareDialog(QWidget* parent, const QJsonObject& state, const QJsonObject
         rowLay->addWidget(row.chk, 0);
         rowLay->addWidget(sr, 1);
         appsLay->addWidget(rowW);
-        appRows.append(row);
+        f.appRows.append(row);
         QObject::connect(row.chk, &QCheckBox::toggled, rowW, [row](bool on) {
             if (row.slider)
                 row.slider->setEnabled(on);
         });
     }
-    if (appRows.isEmpty()) {
+    if (f.appRows.isEmpty()) {
         appsLay->addWidget(
             new QLabel(trText("Aucune application audio active detectee (mode systeme disponible)."), appsBox));
     }
     settingsLay->addWidget(appsBox, 1);
-    settingsLay->addWidget(sectionLabel(trText("Debug"), &dlg));
-    settingsLay->addWidget(debugChk, 0, Qt::AlignLeft);
+    settingsLay->addWidget(sectionLabel(trText("Debug"), f.dlg));
+    settingsLay->addWidget(f.debugChk, 0, Qt::AlignLeft);
 
-    auto updateAudio = [=]() {
-        const bool on = audioChk->isChecked();
-        audioMode->setEnabled(on);
-        audioBitrate->setEnabled(on);
-        masterSlider->setEnabled(on);
-        masterPct->setEnabled(on);
-        const bool selected = on && audioMode->currentIndex() == 1;
-        for (const AppRow& row : appRows) {
-            row.chk->setEnabled(selected);
-            row.slider->setEnabled(selected && row.chk->isChecked());
-        }
-    };
-    QObject::connect(audioChk, &QCheckBox::toggled, &dlg, [updateAudio](bool) { updateAudio(); });
-    QObject::connect(audioMode, QOverload<int>::of(&QComboBox::currentIndexChanged), &dlg,
-                     [updateAudio](int) { updateAudio(); });
+    QObject::connect(f.audioChk, &QCheckBox::toggled, f.dlg, [&f](bool) { updateShareAudio(f); });
+    QObject::connect(f.audioMode, QOverload<int>::of(&QComboBox::currentIndexChanged), f.dlg,
+                     [&f](int) { updateShareAudio(f); });
+    const QJsonObject last = state.value(QLatin1String(qt_contract::kLastStream)).toObject();
     if (!last.isEmpty()) {
         if (last.contains(QLatin1String(qt_contract::kAudio)))
-            audioChk->setChecked(last.value(QLatin1String(qt_contract::kAudio)).toBool());
+            f.audioChk->setChecked(last.value(QLatin1String(qt_contract::kAudio)).toBool());
         if (last.contains(QLatin1String(qt_contract::kAudioMode))) {
             const int mi =
                 last.value(QLatin1String(qt_contract::kAudioMode)).toString() == QLatin1String("selected") ? 1 : 0;
-            audioMode->setCurrentIndex(mi);
+            f.audioMode->setCurrentIndex(mi);
         }
         if (last.contains(QLatin1String(qt_contract::kMasterVolume)))
-            masterSlider->setValue(last.value(QLatin1String(qt_contract::kMasterVolume)).toInt());
+            f.masterSlider->setValue(last.value(QLatin1String(qt_contract::kMasterVolume)).toInt());
     }
-    updateAudio();
+    updateShareAudio(f);
+}
 
-    // Boutons etape 2
+void buildShareButtons(ShareForm& f, QVBoxLayout* settingsLay, QWidget* settingsPage) {
     auto* btnRow = new QHBoxLayout();
     btnRow->addStretch(1);
-    auto* cancelBtn = new QPushButton(trText("Annuler"), settingsPage);
-    auto* shareBtn = new QPushButton(trText("Lancer le stream"), settingsPage);
-    shareBtn->setObjectName(QStringLiteral("relaiShareLaunch"));
-    btnRow->addWidget(cancelBtn);
-    btnRow->addWidget(shareBtn);
+    f.cancelBtn = new QPushButton(trText("Annuler"), settingsPage);
+    f.shareBtn = new QPushButton(trText("Lancer le stream"), settingsPage);
+    f.shareBtn->setObjectName(QStringLiteral("relaiShareLaunch"));
+    btnRow->addWidget(f.cancelBtn);
+    btnRow->addWidget(f.shareBtn);
     settingsLay->addLayout(btnRow);
+}
 
-    QObject::connect(closeBtn, &QPushButton::clicked, &dlg, &QDialog::reject);
-    QObject::connect(cancelBtn, &QPushButton::clicked, &dlg, &QDialog::reject);
-    QObject::connect(nextBtn, &QPushButton::clicked, &dlg, [stack, nextBtn, shareBtn]() {
-        stack->setCurrentIndex(1);
-        nextBtn->setDefault(false);
-        shareBtn->setDefault(true);
-        shareBtn->setFocus();
-    });
-    QObject::connect(shareBtn, &QPushButton::clicked, &dlg, [&]() {
+QJsonObject collectSharePayload(const ShareForm& f) {
+    auto currentSource = [&f]() -> QJsonObject {
+        auto isSelectable = [](QListWidgetItem* it) { return it && (it->flags() & Qt::ItemIsSelectable); };
+        auto* active = qobject_cast<QListWidget*>(f.srcTabs->currentWidget());
+        if (active && isSelectable(active->currentItem())) {
+            return QJsonObject::fromVariantMap(active->currentItem()->data(Qt::UserRole + 1).toMap());
+        }
+        for (QListWidget* list : {f.screensList, f.windowsList, f.camerasList}) {
+            if (isSelectable(list->currentItem())) {
+                return QJsonObject::fromVariantMap(list->currentItem()->data(Qt::UserRole + 1).toMap());
+            }
+        }
+        return QJsonObject{{QLatin1String(qt_contract::kKind), QStringLiteral("screen")}};
+    };
+    QJsonObject source = currentSource();
+    if (source.value(QLatin1String(qt_contract::kKind)).toString().isEmpty())
+        source[QLatin1String(qt_contract::kKind)] = QStringLiteral("screen");
+    source[QLatin1String(qt_contract::kHideCursor)] = !f.cursorChk->isChecked();
+
+    QJsonObject p;
+    p[QLatin1String(qt_contract::kName)] = f.nameEdit->text().trimmed();
+    p[QLatin1String(qt_contract::kSource)] = source;
+    p[QLatin1String(qt_contract::kResolution)] = f.resolution->currentData().toString();
+    p[QLatin1String(qt_contract::kFps)] = f.fps->currentData().toInt();
+    p[QLatin1String(qt_contract::kVideoCodec)] = f.codec->currentData().toString();
+    p[QLatin1String(qt_contract::kHardware)] = f.hwChk->isChecked();
+    p[QLatin1String(qt_contract::kBitrate)] = streamBitrateKbpsToBps(f.bitrate->value());
+    p[QLatin1String(qt_contract::kAudioBitrateKbps)] = f.audioBitrate->currentData().toInt();
+    p[QLatin1String(qt_contract::kAccessibility)] = f.privacy->currentData().toInt();
+    p[QLatin1String(qt_contract::kViewerLimit)] = f.viewerLimit->value();
+    p[QLatin1String(qt_contract::kAudio)] = f.audioChk->isChecked();
+    p[QLatin1String(qt_contract::kAudioMode)] =
+        f.audioMode->currentIndex() == 1 ? QStringLiteral("selected") : QStringLiteral("all");
+    p[QLatin1String(qt_contract::kMasterVolume)] = f.masterSlider->value();
+    p[QLatin1String(qt_contract::kDebug)] = f.debugChk->isChecked();
+    QJsonArray apps;
+    for (const ShareAppRow& row : f.appRows) {
+        if (!row.chk->isChecked())
+            continue;
+        QJsonObject a;
+        a[QLatin1String(qt_contract::kPid)] = static_cast<double>(row.pid);
+        a[QLatin1String(qt_contract::kName)] = row.name;
+        a[QLatin1String(qt_contract::kVolume)] = row.slider->value();
+        apps.append(a);
+    }
+    p[QLatin1String(qt_contract::kAudioApps)] = apps;
+    return p;
+}
+
+void connectShareActions(ShareForm& f, QJsonObject* outPayload) {
+    QObject::connect(f.closeBtn, &QPushButton::clicked, f.dlg, &QDialog::reject);
+    QObject::connect(f.cancelBtn, &QPushButton::clicked, f.dlg, &QDialog::reject);
+    QObject::connect(f.nextBtn, &QPushButton::clicked, f.dlg,
+                     [stack = f.stack, nextBtn = f.nextBtn, shareBtn = f.shareBtn]() {
+                         stack->setCurrentIndex(1);
+                         nextBtn->setDefault(false);
+                         shareBtn->setDefault(true);
+                         shareBtn->setFocus();
+                     });
+    QObject::connect(f.shareBtn, &QPushButton::clicked, f.dlg, [&f, outPayload]() {
         if (!outPayload) {
-            dlg.accept();
+            f.dlg->accept();
             return;
         }
-        auto currentSource = [&]() -> QJsonObject {
-            auto isSelectable = [](QListWidgetItem* it) { return it && (it->flags() & Qt::ItemIsSelectable); };
-            auto* active = qobject_cast<QListWidget*>(srcTabs->currentWidget());
-            if (active && isSelectable(active->currentItem())) {
-                return QJsonObject::fromVariantMap(active->currentItem()->data(Qt::UserRole + 1).toMap());
-            }
-            for (QListWidget* list : {screensList, windowsList, camerasList}) {
-                if (isSelectable(list->currentItem())) {
-                    return QJsonObject::fromVariantMap(list->currentItem()->data(Qt::UserRole + 1).toMap());
-                }
-            }
-            return QJsonObject{{QLatin1String(qt_contract::kKind), QStringLiteral("screen")}};
-        };
-        QJsonObject source = currentSource();
-        if (source.value(QLatin1String(qt_contract::kKind)).toString().isEmpty())
-            source[QLatin1String(qt_contract::kKind)] = QStringLiteral("screen");
-        source[QLatin1String(qt_contract::kHideCursor)] = !cursorChk->isChecked();
-
-        QJsonObject p;
-        p[QLatin1String(qt_contract::kName)] = nameEdit->text().trimmed();
-        p[QLatin1String(qt_contract::kSource)] = source;
-        p[QLatin1String(qt_contract::kResolution)] = resolution->currentData().toString();
-        p[QLatin1String(qt_contract::kFps)] = fps->currentData().toInt();
-        p[QLatin1String(qt_contract::kVideoCodec)] = codec->currentData().toString();
-        p[QLatin1String(qt_contract::kHardware)] = hwChk->isChecked();
-        p[QLatin1String(qt_contract::kBitrate)] = streamBitrateKbpsToBps(bitrate->value());
-        p[QLatin1String(qt_contract::kAudioBitrateKbps)] = audioBitrate->currentData().toInt();
-        p[QLatin1String(qt_contract::kAccessibility)] = privacy->currentData().toInt();
-        p[QLatin1String(qt_contract::kViewerLimit)] = viewerLimit->value();
-        p[QLatin1String(qt_contract::kAudio)] = audioChk->isChecked();
-        p[QLatin1String(qt_contract::kAudioMode)] =
-            audioMode->currentIndex() == 1 ? QStringLiteral("selected") : QStringLiteral("all");
-        p[QLatin1String(qt_contract::kMasterVolume)] = masterSlider->value();
-        p[QLatin1String(qt_contract::kDebug)] = debugChk->isChecked();
-        QJsonArray apps;
-        for (const AppRow& row : appRows) {
-            if (!row.chk->isChecked())
-                continue;
-            QJsonObject a;
-            a[QLatin1String(qt_contract::kPid)] = static_cast<double>(row.pid);
-            a[QLatin1String(qt_contract::kName)] = row.name;
-            a[QLatin1String(qt_contract::kVolume)] = row.slider->value();
-            apps.append(a);
-        }
-        p[QLatin1String(qt_contract::kAudioApps)] = apps;
-        *outPayload = p;
-        dlg.accept();
+        *outPayload = collectSharePayload(f);
+        f.dlg->accept();
     });
-    for (QListWidget* list : {screensList, windowsList, camerasList}) {
-        QObject::connect(list, &QListWidget::itemDoubleClicked, &dlg,
-                         [nextBtn](QListWidgetItem*) { nextBtn->click(); });
+    for (QListWidget* list : {f.screensList, f.windowsList, f.camerasList}) {
+        QObject::connect(list, &QListWidget::itemDoubleClicked, f.dlg,
+                         [nextBtn = f.nextBtn](QListWidgetItem*) { nextBtn->click(); });
     }
+}
+
+QWidget* buildShareSettingsPage(ShareForm& f, QWidget* stack, const QJsonObject& state, const QJsonObject& sources) {
+    auto* settingsPage = new QWidget(stack);
+    settingsPage->setObjectName(QStringLiteral("relaiShareSettingsPage"));
+    auto* settingsLay = new QVBoxLayout(settingsPage);
+    settingsLay->setContentsMargins(0, 0, 0, 0);
+    settingsLay->setSpacing(10);
+    buildShareVideoSection(f, settingsLay, state, sources);
+    buildShareAudioSection(f, settingsLay, state, sources);
+    buildShareButtons(f, settingsLay, settingsPage);
+    return settingsPage;
+}
+
+} // namespace
+
+bool runShareDialog(QWidget* parent, const QJsonObject& state, const QJsonObject& sources, QJsonObject* outPayload) {
+    ShareForm f;
+    QDialog dlg(parent);
+    f.dlg = &dlg;
+    dlg.setWindowTitle(trText("Relai - Partager"));
+    dlg.setModal(true);
+    dlg.resize(820, 640);
+
+    auto* root = new QVBoxLayout(&dlg);
+    root->setContentsMargins(18, 16, 18, 16);
+    root->setSpacing(10);
+
+    auto* stack = new QStackedWidget(&dlg);
+    stack->setObjectName(QStringLiteral("relaiShareStack"));
+    root->addWidget(stack, 1);
+
+    f.stack = stack;
+    QWidget* sourcePage = buildShareSourcePage(f, stack, sources);
+    QWidget* settingsPage = buildShareSettingsPage(f, stack, state, sources);
+    stack->addWidget(sourcePage);
+    stack->addWidget(settingsPage);
+    connectShareActions(f, outPayload);
 
     if (qtDebugMarker(QStringLiteral("qt_shot_dialogs"))) {
         QTimer::singleShot(700, &dlg, [&dlg]() {

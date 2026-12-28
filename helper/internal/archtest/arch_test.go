@@ -91,28 +91,17 @@ func walkGoFiles(root string, includeTests bool, fn func(rel, path string)) erro
 
 func TestCppFileLineLimit(t *testing.T) {
 	root := repoRoot(t)
-	for _, rel := range []string{"qt", filepath.Join("plugin", "audio")} {
-		dir := filepath.Join(root, rel)
-		err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-			if d.IsDir() || (!strings.HasSuffix(path, ".cpp") && !strings.HasSuffix(path, ".h")) {
-				return nil
-			}
-			data, err := os.ReadFile(path)
-			if err != nil {
-				return err
-			}
-			if n := strings.Count(string(data), "\n") + 1; n > 1000 {
-				relPath, _ := filepath.Rel(root, path)
-				t.Errorf("%s: %d lignes > 1000", relPath, n)
-			}
-			return nil
-		})
+	err := walkCppSourceFiles(root, func(rel, path string) {
+		data, err := os.ReadFile(path)
 		if err != nil {
-			t.Fatal(err)
+			t.Fatalf("lecture %s: %v", rel, err)
 		}
+		if n := strings.Count(string(data), "\n") + 1; n > 1000 {
+			t.Errorf("%s: %d lignes > 1000", rel, n)
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 

@@ -51,37 +51,42 @@ void check(bool cond, const char* label) {
     }
 }
 
-} // namespace
-
-int main(int argc, char** argv) {
-    qputenv("QT_QPA_PLATFORM", "offscreen");
-    QApplication app(argc, argv);
-    i18n::setPreference(QStringLiteral("fr"));
-
-    {
-        SourceListWidget probe(QStringLiteral("window"));
-        probe.resize(660, 420);
-        probe.show();
-        for (int i = 0; i < 6; ++i) {
-            probe.addSourceItem(QStringLiteral("Fenetre %1").arg(i), QStringLiteral("window"),
-                                QVariantMap{{QStringLiteral("kind"), QStringLiteral("window")}}, QRect(),
-                                QStringLiteral("Fenetre %1").arg(i));
-        }
-        probe.setTileMode(true);
-        QCoreApplication::processEvents();
-        QCoreApplication::processEvents();
-        const QRect r0 = probe.visualItemRect(probe.item(0));
-        const QRect r1 = probe.visualItemRect(probe.item(1));
-        const QRect r2 = probe.visualItemRect(probe.item(2));
-        const QRect r3 = probe.visualItemRect(probe.item(3));
-        const QRect r4 = probe.visualItemRect(probe.item(4));
-        check(r0.y() == r1.y() && r1.y() == r2.y() && r0.x() < r1.x() && r1.x() < r2.x(),
-              "mode tuiles : 3 colonnes par ligne");
-        check(r3.y() > r0.y() && r3.x() == r0.x() && r4.x() > r3.x(), "mode tuiles : retour a la ligne apres 3");
-        check(probe.iconSize().width() > 0 && probe.gridSize().height() > probe.iconSize().height(),
-              "mode tuiles : vignettes dimensionnees");
+QDialog* findTopDialog(const QString& title = QString()) {
+    for (QWidget* w : QApplication::topLevelWidgets()) {
+        auto* d = qobject_cast<QDialog*>(w);
+        if (!d)
+            continue;
+        if (title.isEmpty() || d->windowTitle() == title)
+            return d;
     }
+    return nullptr;
+}
 
+void testSourceTileMode() {
+    SourceListWidget probe(QStringLiteral("window"));
+    probe.resize(660, 420);
+    probe.show();
+    for (int i = 0; i < 6; ++i) {
+        probe.addSourceItem(QStringLiteral("Fenetre %1").arg(i), QStringLiteral("window"),
+                            QVariantMap{{QStringLiteral("kind"), QStringLiteral("window")}}, QRect(),
+                            QStringLiteral("Fenetre %1").arg(i));
+    }
+    probe.setTileMode(true);
+    QCoreApplication::processEvents();
+    QCoreApplication::processEvents();
+    const QRect r0 = probe.visualItemRect(probe.item(0));
+    const QRect r1 = probe.visualItemRect(probe.item(1));
+    const QRect r2 = probe.visualItemRect(probe.item(2));
+    const QRect r3 = probe.visualItemRect(probe.item(3));
+    const QRect r4 = probe.visualItemRect(probe.item(4));
+    check(r0.y() == r1.y() && r1.y() == r2.y() && r0.x() < r1.x() && r1.x() < r2.x(),
+          "mode tuiles : 3 colonnes par ligne");
+    check(r3.y() > r0.y() && r3.x() == r0.x() && r4.x() > r3.x(), "mode tuiles : retour a la ligne apres 3");
+    check(probe.iconSize().width() > 0 && probe.gridSize().height() > probe.iconSize().height(),
+          "mode tuiles : vignettes dimensionnees");
+}
+
+QJsonObject buildShareSources() {
     QJsonObject sources;
     QJsonObject monitor;
     monitor[QStringLiteral("label")] = QStringLiteral("Ecran 1 (principal) - 1920x1080");
@@ -97,15 +102,12 @@ int main(int argc, char** argv) {
         {QStringLiteral("vp8"), QString()},
     };
     sources[QStringLiteral("hardwarePending")] = false;
+    return sources;
+}
 
+bool runShareSourcesTest(QApplication& app, const QJsonObject& sources) {
     QTimer::singleShot(50, [&]() {
-        QDialog* dlg = nullptr;
-        for (QWidget* w : QApplication::topLevelWidgets()) {
-            if (auto* d = qobject_cast<QDialog*>(w)) {
-                dlg = d;
-                break;
-            }
-        }
+        QDialog* dlg = findTopDialog();
         if (!dlg) {
             check(false, "dialogue partage trouve");
             app.exit(1);
@@ -239,7 +241,10 @@ int main(int argc, char** argv) {
               out.value(QStringLiteral("source")).toObject().value(QStringLiteral("title")).toString() ==
                   QStringLiteral("Navigateur"),
           "source fenetre selectionnee transmise");
+    return accepted;
+}
 
+bool runShareRestoreTest(QApplication& app, const QJsonObject& sources) {
     // Derniers reglages utilises : les inputs sont pre-remplis a l'ouverture.
     QJsonObject last{
         {QStringLiteral("name"), QStringLiteral("Mon direct")},
@@ -260,13 +265,7 @@ int main(int argc, char** argv) {
     QJsonObject restoreState{{QStringLiteral("lastStream"), last}};
     QJsonObject restoredOut;
     QTimer::singleShot(50, [&]() {
-        QDialog* dlg = nullptr;
-        for (QWidget* w : QApplication::topLevelWidgets()) {
-            if (auto* d = qobject_cast<QDialog*>(w)) {
-                dlg = d;
-                break;
-            }
-        }
+        QDialog* dlg = findTopDialog();
         if (!dlg) {
             check(false, "dialogue partage restauration trouve");
             app.exit(1);
@@ -362,7 +361,10 @@ int main(int argc, char** argv) {
               restoredOut.value(QStringLiteral("debug")).toBool() &&
               restoredOut.value(QStringLiteral("source")).toObject().value(QStringLiteral("hideCursor")).toBool(),
           "payload partage reprend les derniers reglages");
+    return acceptedRestore;
+}
 
+void runShareCameraTest(QApplication& app, const QJsonObject& sources) {
     // Onglet Camera : liste des cameras fournies par Go et source transmise.
     QJsonObject cameraSources = sources;
     cameraSources[QStringLiteral("cameras")] =
@@ -370,13 +372,7 @@ int main(int argc, char** argv) {
     QJsonObject cameraOut;
     bool cameraUiOk = false;
     QTimer::singleShot(50, [&]() {
-        QDialog* dlg = nullptr;
-        for (QWidget* w : QApplication::topLevelWidgets()) {
-            if (auto* d = qobject_cast<QDialog*>(w)) {
-                dlg = d;
-                break;
-            }
-        }
+        QDialog* dlg = findTopDialog();
         if (!dlg) {
             check(false, "dialogue camera trouve");
             app.exit(1);
@@ -418,7 +414,9 @@ int main(int argc, char** argv) {
               cameraOut.value(QStringLiteral("source")).toObject().value(QStringLiteral("name")).toString() ==
                   QStringLiteral("OBS Virtual Camera"),
           "source camera selectionnee transmise");
+}
 
+bool runOptionsTest(QApplication& app) {
     // Dialogue reglages : les deux toggles de sons de stream sont presents,
     // initialises depuis l'etat et renvoyes a l'enregistrement.
     bool optShareAudio = true;
@@ -443,15 +441,7 @@ int main(int argc, char** argv) {
                     QStringLiteral("stream-stopped.mp3")}},
     };
     QTimer::singleShot(50, [&]() {
-        QDialog* dlg = nullptr;
-        for (QWidget* w : QApplication::topLevelWidgets()) {
-            if (auto* d = qobject_cast<QDialog*>(w)) {
-                if (d->windowTitle() == QStringLiteral("Relai - reglages")) {
-                    dlg = d;
-                    break;
-                }
-            }
-        }
+        QDialog* dlg = findTopDialog(QStringLiteral("Relai - reglages"));
         if (!dlg) {
             check(false, "dialogue reglages trouve");
             app.exit(1);
@@ -539,6 +529,22 @@ int main(int argc, char** argv) {
           "chemins sons renvoyes par Enregistrer");
     check(optLanguage == QStringLiteral("en"), "langue choisie renvoyee par Enregistrer");
     check(!optShowUpdateAlert, "toggle alerte mise a jour renvoye par Enregistrer");
+    return savedOptions;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+    QApplication app(argc, argv);
+    i18n::setPreference(QStringLiteral("fr"));
+
+    testSourceTileMode();
+    const QJsonObject sources = buildShareSources();
+    const bool accepted = runShareSourcesTest(app, sources);
+    const bool acceptedRestore = runShareRestoreTest(app, sources);
+    runShareCameraTest(app, sources);
+    const bool savedOptions = runOptionsTest(app);
     std::printf("RESULT accepted=%d failures=%d\n", (accepted && acceptedRestore && savedOptions) ? 1 : 0, failures);
     return failures ? 1 : 0;
 }

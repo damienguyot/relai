@@ -662,6 +662,15 @@ int runSelfTestLoopback(DWORD durationMs) {
     return rc;
 }
 
+template <typename Fn> void onStdinClosed(Fn onClosed) {
+    std::thread([onClosed]() {
+        char buf[64];
+        while (std::fread(buf, 1, sizeof(buf), stdin) > 0) {
+        }
+        onClosed();
+    }).detach();
+}
+
 int runSelfTestMute(DWORD durationMs, bool exitOnStdinEof) {
     if (durationMs == 0)
         durationMs = 10000;
@@ -677,14 +686,8 @@ int runSelfTestMute(DWORD durationMs, bool exitOnStdinEof) {
         } else {
             logLine("RELAI_AUDIO_SELFTEST_MUTE_READY");
             auto stop = std::make_shared<std::atomic<bool>>(false);
-            if (exitOnStdinEof) {
-                std::thread([stop]() {
-                    char buf[64];
-                    while (std::fread(buf, 1, sizeof(buf), stdin) > 0) {
-                    }
-                    stop->store(true);
-                }).detach();
-            }
+            if (exitOnStdinEof)
+                onStdinClosed([stop]() { stop->store(true); });
             const ULONGLONG started = GetTickCount64();
             while (!stop->load() && GetTickCount64() - started < durationMs)
                 Sleep(20);
@@ -710,14 +713,8 @@ int runGuardedTone(DWORD durationMs, double frequency, int amplitude, bool exitO
         } else {
             logLine("RELAI_AUDIO_SELFTEST_TONE_READY");
             auto stop = std::make_shared<std::atomic<bool>>(false);
-            if (exitOnStdinEof) {
-                std::thread([stop]() {
-                    char buf[64];
-                    while (std::fread(buf, 1, sizeof(buf), stdin) > 0) {
-                    }
-                    stop->store(true);
-                }).detach();
-            }
+            if (exitOnStdinEof)
+                onStdinClosed([stop]() { stop->store(true); });
             rc = runTonePlayer(durationMs, frequency, amplitude, stop.get());
         }
     }
@@ -725,9 +722,7 @@ int runGuardedTone(DWORD durationMs, double frequency, int amplitude, bool exitO
     return rc;
 }
 
-} // namespace
-
-int wmain(int argc, wchar_t** argv) {
+struct AudioOptions {
     std::vector<std::wstring> excludeNames;
     std::vector<std::wstring> includeNames;
     DWORD excludePid = 0;
@@ -744,7 +739,10 @@ int wmain(int argc, wchar_t** argv) {
     bool tonePlayer = false;
     double toneFrequency = 440.0;
     int toneAmplitude = 12000;
+};
 
+AudioOptions parseAudioOptions(int argc, wchar_t** argv) {
+    AudioOptions opts;
     for (int i = 1; i < argc; ++i) {
         std::wstring arg = argv[i];
         auto next = [&](DWORD* out) -> bool {
@@ -753,92 +751,43 @@ int wmain(int argc, wchar_t** argv) {
             *out = static_cast<DWORD>(_wtoi(argv[++i]));
             return true;
         };
-        if (arg == L"--list-apps") {
-            listApps = true;
-        } else if (arg == L"--self-test-pcm") {
-            selfTestPCM = true;
-        } else if (arg == L"--self-test-loopback") {
-            selfTestLoopback = true;
-        } else if (arg == L"--self-test-mute") {
-            selfTestMute = true;
-        } else if (arg == L"--self-test-tone") {
-            selfTestTone = true;
-        } else if (arg == L"--tone-player") {
-            tonePlayer = true;
-        } else if (arg == L"--frequency" && i + 1 < argc) {
-            toneFrequency = _wtof(argv[++i]);
-        } else if (arg == L"--amplitude" && i + 1 < argc) {
-            toneAmplitude = _wtoi(argv[++i]);
-        } else if (arg == L"--include-process" && i + 1 < argc) {
-            includeNames.emplace_back(argv[++i]);
-            includeMode = true;
+        if (arg == L"--list-apps")
+            opts.listApps = true;
+        else if (arg == L"--self-test-pcm")
+            opts.selfTestPCM = true;
+        else if (arg == L"--self-test-loopback")
+            opts.selfTestLoopback = true;
+        else if (arg == L"--self-test-mute")
+            opts.selfTestMute = true;
+        else if (arg == L"--self-test-tone")
+            opts.selfTestTone = true;
+        else if (arg == L"--tone-player")
+            opts.tonePlayer = true;
+        else if (arg == L"--frequency" && i + 1 < argc)
+            opts.toneFrequency = _wtof(argv[++i]);
+        else if (arg == L"--amplitude" && i + 1 < argc)
+            opts.toneAmplitude = _wtoi(argv[++i]);
+        else if (arg == L"--include-process" && i + 1 < argc) {
+            opts.includeNames.emplace_back(argv[++i]);
+            opts.includeMode = true;
         } else if (arg == L"--include-pid") {
-            next(&includePid);
-            includeMode = true;
-        } else if (arg == L"--exclude-process" && i + 1 < argc) {
-            excludeNames.emplace_back(argv[++i]);
-        } else if (arg == L"--exclude-pid") {
-            next(&excludePid);
-        } else if (arg == L"--fallback-pid") {
-            next(&fallbackPid);
-        } else if (arg == L"--duration-ms") {
-            next(&durationMs);
-        } else if (arg == L"--exit-on-stdin-eof") {
-            exitOnStdinEof = true;
-        }
+            next(&opts.includePid);
+            opts.includeMode = true;
+        } else if (arg == L"--exclude-process" && i + 1 < argc)
+            opts.excludeNames.emplace_back(argv[++i]);
+        else if (arg == L"--exclude-pid")
+            next(&opts.excludePid);
+        else if (arg == L"--fallback-pid")
+            next(&opts.fallbackPid);
+        else if (arg == L"--duration-ms")
+            next(&opts.durationMs);
+        else if (arg == L"--exit-on-stdin-eof")
+            opts.exitOnStdinEof = true;
     }
+    return opts;
+}
 
-    if (selfTestPCM)
-        return runSelfTestPCM(durationMs);
-    if (tonePlayer)
-        return runTonePlayer(durationMs, toneFrequency, toneAmplitude);
-    if (selfTestLoopback)
-        return runSelfTestLoopback(durationMs);
-    if (selfTestMute)
-        return runSelfTestMute(durationMs, exitOnStdinEof);
-    if (selfTestTone)
-        return runGuardedTone(durationMs, toneFrequency, toneAmplitude, exitOnStdinEof);
-    if (listApps)
-        return listAudioApps();
-    DWORD targetPid = includeMode ? includePid : excludePid;
-    const char* via = "explicit";
-    if (targetPid == 0) {
-        const auto& names = includeMode ? includeNames : excludeNames;
-        for (const auto& name : names) {
-            DWORD pid = findProcessByName(name.c_str());
-            if (pid != 0) {
-                targetPid = pid;
-                via = "process-name";
-                break;
-            }
-        }
-    }
-    if (targetPid == 0 && !includeMode && fallbackPid != 0) {
-        targetPid = fallbackPid;
-        via = "fallback";
-    }
-    if (targetPid == 0) {
-        logLine(includeMode ? "RELAI_AUDIO_ERROR aucun processus a inclure"
-                            : "RELAI_AUDIO_ERROR aucun processus a exclure");
-        return 2;
-    }
-    if (targetPid == GetCurrentProcessId()) {
-        logLine("RELAI_AUDIO_ERROR pid cible = pid courant");
-        return 2;
-    }
-    logLine("RELAI_AUDIO_TARGET pid=%lu via=%s mode=%s", static_cast<unsigned long>(targetPid), via,
-            includeMode ? "include" : "exclude");
-
-    if (exitOnStdinEof) {
-        std::thread([&]() {
-            char buf[64];
-            while (std::fread(buf, 1, sizeof(buf), stdin) > 0) {
-            }
-            g_running = false;
-            ExitProcess(0);
-        }).detach();
-    }
-
+int runProcessLoopbackCapture(DWORD targetPid, bool includeMode, DWORD durationMs) {
     HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     if (FAILED(hr)) {
         logLine("RELAI_AUDIO_ERROR CoInitializeEx 0x%08lx", static_cast<unsigned long>(hr));
@@ -850,16 +799,15 @@ int wmain(int argc, wchar_t** argv) {
     params.ProcessLoopbackParams.TargetProcessId = targetPid;
     params.ProcessLoopbackParams.ProcessLoopbackMode = includeMode ? PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE
                                                                    : PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE;
-
     PROPVARIANT pv;
     PropVariantInit(&pv);
     pv.vt = VT_BLOB;
     pv.blob.cbSize = sizeof(params);
     pv.blob.pBlobData = reinterpret_cast<BYTE*>(&params);
-
     HANDLE completionEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (!completionEvent) {
         logLine("RELAI_AUDIO_ERROR CreateEvent");
+        CoUninitialize();
         return 3;
     }
     auto* handler = new ActivateHandler(completionEvent);
@@ -889,7 +837,6 @@ int wmain(int argc, wchar_t** argv) {
         CoUninitialize();
         return 4;
     }
-
     WAVEFORMATEX fmt{};
     fmt.wFormatTag = WAVE_FORMAT_PCM;
     fmt.nChannels = 2;
@@ -908,7 +855,6 @@ int wmain(int argc, wchar_t** argv) {
         CoUninitialize();
         return 5;
     }
-
     HANDLE audioEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (!audioEvent) {
         logLine("RELAI_AUDIO_ERROR CreateEvent");
@@ -995,4 +941,59 @@ int wmain(int argc, wchar_t** argv) {
     CloseHandle(audioEvent);
     CoUninitialize();
     return 0;
+}
+
+int dispatchAudioOptions(const AudioOptions& opts) {
+    if (opts.selfTestPCM)
+        return runSelfTestPCM(opts.durationMs);
+    if (opts.tonePlayer)
+        return runTonePlayer(opts.durationMs, opts.toneFrequency, opts.toneAmplitude);
+    if (opts.selfTestLoopback)
+        return runSelfTestLoopback(opts.durationMs);
+    if (opts.selfTestMute)
+        return runSelfTestMute(opts.durationMs, opts.exitOnStdinEof);
+    if (opts.selfTestTone)
+        return runGuardedTone(opts.durationMs, opts.toneFrequency, opts.toneAmplitude, opts.exitOnStdinEof);
+    if (opts.listApps)
+        return listAudioApps();
+    DWORD targetPid = opts.includeMode ? opts.includePid : opts.excludePid;
+    const char* via = "explicit";
+    if (targetPid == 0) {
+        const auto& names = opts.includeMode ? opts.includeNames : opts.excludeNames;
+        for (const auto& name : names) {
+            DWORD pid = findProcessByName(name.c_str());
+            if (pid != 0) {
+                targetPid = pid;
+                via = "process-name";
+                break;
+            }
+        }
+    }
+    if (targetPid == 0 && !opts.includeMode && opts.fallbackPid != 0) {
+        targetPid = opts.fallbackPid;
+        via = "fallback";
+    }
+    if (targetPid == 0) {
+        logLine(opts.includeMode ? "RELAI_AUDIO_ERROR aucun processus a inclure"
+                                 : "RELAI_AUDIO_ERROR aucun processus a exclure");
+        return 2;
+    }
+    if (targetPid == GetCurrentProcessId()) {
+        logLine("RELAI_AUDIO_ERROR pid cible = pid courant");
+        return 2;
+    }
+    logLine("RELAI_AUDIO_TARGET pid=%lu via=%s mode=%s", static_cast<unsigned long>(targetPid), via,
+            opts.includeMode ? "include" : "exclude");
+
+    if (opts.exitOnStdinEof)
+        onStdinClosed([]() {
+            g_running = false;
+            ExitProcess(0);
+        });
+    return runProcessLoopbackCapture(targetPid, opts.includeMode, opts.durationMs);
+}
+} // namespace
+
+int wmain(int argc, wchar_t** argv) {
+    return dispatchAudioOptions(parseAudioOptions(argc, argv));
 }
