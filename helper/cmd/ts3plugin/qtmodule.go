@@ -169,7 +169,13 @@ func loadQtModule() error {
 		setQtActive(false)
 		return err
 	}
-	r, callErr := qtCallProc(initProc, uintptr(unsafe.Pointer(cs))) //nolint:gosec // appel Win32 qtCallProc verifie, structure locale
+	ts3VersionPtr, err := syscall.BytePtrFromString(ts3ClientVersionProvider())
+	if err != nil {
+		_ = qtReleaseDLL(dll)
+		setQtActive(false)
+		return err
+	}
+	r, callErr := qtCallProc(initProc, uintptr(unsafe.Pointer(cs)), uintptr(unsafe.Pointer(ts3VersionPtr))) //nolint:gosec // appel Win32 relaiqt_init verifie, chaines locales
 	if logger != nil {
 		logger.Info("module Qt charge", "path", dst, "rc", r, "err", callErr)
 	}

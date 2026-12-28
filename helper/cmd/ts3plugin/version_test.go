@@ -7,6 +7,23 @@ import (
 	"testing"
 )
 
+func TestCompatibiliteTS3Table(t *testing.T) {
+	if got := ts3CompatProfileCount(); got != 1 {
+		t.Fatalf("profils de compatibilite TS3 = %d, attendu 1 (TS3 3.6.2)", got)
+	}
+	if got := ts3CompatRequiredVersion(); got != "3.6.2" {
+		t.Fatalf("version TS3 requise = %q, attendu 3.6.2", got)
+	} else if requiredTS3Version != got {
+		t.Fatalf("requiredTS3Version = %q, table = %q", requiredTS3Version, got)
+	}
+	if got := ts3CompatRequiredLabel(); got != "3.6.2 [Stable]" {
+		t.Fatalf("libelle TS3 requis = %q", got)
+	}
+	if !ts3CompatSupportsVersion("3.6.2 [Build: 1695203293]") {
+		t.Fatal("build TS3 3.6.2 supporte absent de la table")
+	}
+}
+
 func TestValidateTS3ClientVersion(t *testing.T) {
 	for _, version := range []string{
 		"3.6.2 [Stable]",
@@ -59,7 +76,7 @@ func TestGoTs3InitRejectsUnsupportedTS3Version(t *testing.T) {
 		t.Fatalf("lire plugin.log: %v", err)
 	}
 	if !strings.Contains(string(logData), "version du client TS3 non supportee") ||
-		!strings.Contains(string(logData), requiredTS3ClientVersion) {
+		!strings.Contains(string(logData), ts3CompatRequiredLabel()) {
 		t.Fatalf("refus absent de plugin.log: %s", logData)
 	}
 }

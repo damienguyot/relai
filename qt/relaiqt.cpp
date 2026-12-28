@@ -293,11 +293,13 @@ extern "C" __declspec(dllexport) int relaiqt_shutdown() {
     return 0;
 }
 
-extern "C" __declspec(dllexport) int relaiqt_init(const char* dataDir) {
+extern "C" __declspec(dllexport) int relaiqt_init(const char* dataDir, const char* ts3Version) {
     g_shuttingDown.store(false);
     g_workersStop.store(false);
     qtSetDataDir(QString::fromUtf8(dataDir ? dataDir : ""));
-    qtLog(QStringLiteral("init dataDir=") + qtDataDir());
+    qtToolbarSetTs3Version(ts3Version);
+    qtLog(QStringLiteral("init dataDir=") + qtDataDir() + QStringLiteral(" ts3Version=") +
+          QString::fromUtf8(ts3Version ? ts3Version : ""));
     scheduleOnGuiThread();
     return 0;
 }

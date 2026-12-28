@@ -48,6 +48,7 @@ function(relai_set_output_dir target dir)
 endfunction()
 
 set(RELAI_QT_SOURCES
+    helper/cmd/ts3plugin/ts3_compat.c
     qt/relaiqt.cpp
     qt/i18n.cpp
     qt/i18n.qrc
@@ -74,7 +75,8 @@ set(RELAI_QT_SOURCES
     qt/toolbar_actions.cpp
     qt/frame_renderer.cpp)
 add_library(relai-qt SHARED ${RELAI_QT_SOURCES})
-target_include_directories(relai-qt PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/qt")
+target_include_directories(relai-qt PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/qt"
+    "${CMAKE_CURRENT_SOURCE_DIR}/helper/cmd/ts3plugin")
 target_compile_definitions(relai-qt PRIVATE QT_NO_DEBUG)
 target_link_libraries(relai-qt PRIVATE Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Sql user32 gdi32)
 relai_set_output_dir(relai-qt "${CMAKE_CURRENT_SOURCE_DIR}/qt/build")
@@ -164,7 +166,8 @@ if(RELAI_BUILD_TESTS)
     enable_testing()
     function(relai_add_qt_test target out_name out_dir)
         add_executable(${target} ${ARGN})
-        target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/qt")
+        target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/qt"
+            "${CMAKE_CURRENT_SOURCE_DIR}/helper/cmd/ts3plugin")
         target_compile_definitions(${target} PRIVATE QT_NO_DEBUG)
         target_link_libraries(${target} PRIVATE Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Sql user32 gdi32)
         set_target_properties(${target} PROPERTIES OUTPUT_NAME "${out_name}")
@@ -188,6 +191,7 @@ if(RELAI_BUILD_TESTS)
     relai_add_qt_test(i18n-test i18n_test "${CMAKE_CURRENT_SOURCE_DIR}/qt/build/i18n_test"
         qt/i18n.cpp qt/i18n.qrc qt/i18n_test.cpp)
     relai_add_qt_test(toolbar-test toolbar_actions_test "${CMAKE_CURRENT_SOURCE_DIR}/qt/build/toolbar_test"
+        helper/cmd/ts3plugin/ts3_compat.c
         qt/toolbar_actions.cpp qt/stream_actions.cpp qt/i18n.cpp qt/i18n.qrc qt/toolbar_actions_test.cpp)
     target_compile_definitions(toolbar-test PRIVATE RELAI_TOOLBAR_TEST)
     relai_add_qt_test(perf-bench perf_bench "${CMAKE_CURRENT_SOURCE_DIR}/qt/build"

@@ -12,6 +12,7 @@
 #include "teamspeak/public_definitions.h"
 #include "teamspeak/public_errors.h"
 #include "plugin.h"
+#include "ts3_compat.h"
 #include "ts3parse.h"
 
 // Fonctions exportees par le cote Go (cgo _cgo_export.h).
@@ -29,6 +30,7 @@ extern int goTs3IsDevMode(void);
 
 static struct TS3Functions g_ts3;
 static uintptr_t g_base = 0;
+static const Ts3CompatProfile* g_compat = NULL;
 static int g_recv_hooked = 0;
 static int g_send_hooked = 0;
 static LONG g_module_pinned = 0;
@@ -73,12 +75,10 @@ static int g_last_tab_state = -1;
 static char g_last_tab_name[256] = {0};
 static uintptr_t g_last_tab_self = 0;
 
-static const uintptr_t kRvaRecv = 0x614080;
-static const uintptr_t kRvaSend = 0x63d2c0;
 static void* g_recv_tramp = NULL;
 static void* g_send_tramp = NULL;
-static unsigned char g_recv_saved[16];
-static unsigned char g_send_saved[15];
+static unsigned char g_recv_saved[RELAI_TS3_PATCH_MAX];
+static unsigned char g_send_saved[RELAI_TS3_PATCH_MAX];
 
 static void nlog(const char* fmt, ...) {
     char buf[1024];
@@ -87,6 +87,18 @@ static void nlog(const char* fmt, ...) {
     vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
     goTs3Log(buf);
+}
+
+static const Ts3CompatProfile* find_current_compat(void) {
+    if (!g_ts3.getClientLibVersion)
+        return NULL;
+    char* version = NULL;
+    if (g_ts3.getClientLibVersion(&version) != ERROR_ok || !version)
+        return NULL;
+    const Ts3CompatProfile* profile = ts3_compat_find_version(version);
+    if (g_ts3.freeMemory)
+        g_ts3.freeMemory(version);
+    return profile;
 }
 
 static void query_server_name(uint64_t sch, char* out, int cap) {
@@ -242,14 +254,15 @@ static void* load_trampoline(void** slot) {
 }
 
 static void __fastcall recv_detour(void* self, void* packet, void* a3, void* a4) {
-    if (self && packet) {
-        char* data = *(char**)((char*)packet + 8);
-        uint32_t size = *(uint32_t*)((char*)packet + 0x10);
-        if (data && size > 11) {
-            size_t n = (size_t)size - 11;
+    const Ts3CompatProfile* profile = g_compat;
+    if (profile && self && packet) {
+        char* data = *(char**)((char*)packet + profile->packet.packet_data_offset);
+        uint32_t size = *(uint32_t*)((char*)packet + profile->packet.packet_size_offset);
+        if (data && (size_t)size > profile->packet.packet_prefix_len) {
+            size_t n = (size_t)size - profile->packet.packet_prefix_len;
             char* tmp = (char*)malloc(n + 1);
             if (tmp) {
-                memcpy(tmp, data + 11, n);
+                memcpy(tmp, data + profile->packet.packet_prefix_len, n);
                 tmp[n] = 0;
                 int forward = 0;
                 int major = 0;
@@ -343,37 +356,48 @@ static int patch_function(uintptr_t target, int patch_len, void* detour, void** 
 void relai_hook_install(void) {
     if (g_recv_hooked || g_send_hooked)
         return;
-    g_base = (uintptr_t)GetModuleHandleW(NULL);
-    static const unsigned char expect_recv[16] = {
-        0x48, 0x89, 0x5c, 0x24, 0x18, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57,
-    };
-    static const unsigned char expect_send[15] = {
-        0x48, 0x8b, 0xc4, 0x55, 0x53, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57,
-    };
-    unsigned char* precv = (unsigned char*)(g_base + kRvaRecv);
-    unsigned char* psend = (unsigned char*)(g_base + kRvaSend);
-    int ok_recv = memcmp(precv, expect_recv, 16) == 0;
-    int ok_send = memcmp(psend, expect_send, 15) == 0;
-    nlog("hook check recv=%d send=%d base=%p", ok_recv, ok_send, (void*)g_base);
-    if (!ok_recv || !ok_send) {
-        nlog("hook desactive : version TS3 non reconnue");
+    const Ts3CompatProfile* profile = find_current_compat();
+    if (!profile) {
+        nlog("hook desactive : version TS3 non supportee");
         return;
     }
-    int a = patch_function((uintptr_t)precv, 16, (void*)recv_detour, &g_recv_tramp, g_recv_saved);
+    g_base = (uintptr_t)GetModuleHandleW(NULL);
+    g_compat = profile;
+    unsigned char* precv = (unsigned char*)(g_base + profile->hooks.recv_rva);
+    unsigned char* psend = (unsigned char*)(g_base + profile->hooks.send_rva);
+    int ok_recv = memcmp(precv, profile->hooks.recv_prologue, profile->hooks.recv_patch_len) == 0;
+    int ok_send = memcmp(psend, profile->hooks.send_prologue, profile->hooks.send_patch_len) == 0;
+    nlog("hook check recv=%d send=%d base=%p version=%s build=%s", ok_recv, ok_send, (void*)g_base, profile->version,
+         profile->build);
+    if (!ok_recv || !ok_send) {
+        nlog("hook desactive : binaire TS3 non reconnu");
+        g_compat = NULL;
+        g_base = 0;
+        return;
+    }
+    int a = patch_function((uintptr_t)precv, (int)profile->hooks.recv_patch_len, (void*)recv_detour, &g_recv_tramp,
+                           g_recv_saved);
     if (!a) {
         nlog("hook recv echec");
+        g_compat = NULL;
+        g_base = 0;
         return;
     }
     g_recv_hooked = 1;
-    int b = patch_function((uintptr_t)psend, 15, (void*)send_detour, &g_send_tramp, g_send_saved);
+    int b = patch_function((uintptr_t)psend, (int)profile->hooks.send_patch_len, (void*)send_detour, &g_send_tramp,
+                           g_send_saved);
     if (!b) {
         // Ne jamais liberer le trampoline : un thread TS3 peut encore etre
         // entre dans recv_detour. Le restaurer suffit et le pointeur reste valide.
-        if (restore_hook_code((uintptr_t)precv, g_recv_saved, 16)) {
+        if (restore_hook_code((uintptr_t)precv, g_recv_saved, (int)profile->hooks.recv_patch_len)) {
             g_recv_hooked = 0;
             nlog("hook send echec, rollback recv");
         } else {
             nlog("hook send echec, rollback recv incomplet");
+        }
+        if (!g_recv_hooked) {
+            g_compat = NULL;
+            g_base = 0;
         }
         return;
     }
@@ -384,15 +408,20 @@ void relai_hook_install(void) {
 void relai_hook_uninstall(void) {
     if (!g_recv_hooked && !g_send_hooked)
         return;
+    const Ts3CompatProfile* profile = g_compat;
+    if (!profile) {
+        nlog("hook uninstall incomplete");
+        return;
+    }
     int ok = 1;
     if (g_recv_hooked) {
-        if (restore_hook_code(g_base + kRvaRecv, g_recv_saved, 16))
+        if (restore_hook_code(g_base + profile->hooks.recv_rva, g_recv_saved, (int)profile->hooks.recv_patch_len))
             g_recv_hooked = 0;
         else
             ok = 0;
     }
     if (g_send_hooked) {
-        if (restore_hook_code(g_base + kRvaSend, g_send_saved, 15))
+        if (restore_hook_code(g_base + profile->hooks.send_rva, g_send_saved, (int)profile->hooks.send_patch_len))
             g_send_hooked = 0;
         else
             ok = 0;
@@ -400,16 +429,20 @@ void relai_hook_uninstall(void) {
     // Les trampolines (64 octets chacun) ne sont jamais liberes : le runtime
     // TS3 ne fournit pas de point de quiescence pour garantir qu'un thread
     // n'est plus dans un detour. Leur duree de vie est celle du processus.
-    if (ok)
+    if (ok) {
         nlog("hook uninstalled");
-    else
+        g_compat = NULL;
+        g_base = 0;
+    } else {
         nlog("hook uninstall incomplete");
+    }
 }
 
 int relai_native_send_on(uintptr_t self_addr, const char* line) {
     void* self = (void*)self_addr;
-    if (!self || !g_base || !line)
+    if (!self || !g_base || !g_compat || !line)
         return -1;
+    const Ts3CompatPacket* pkt = &g_compat->packet;
     size_t len = strlen(line);
     char* buf = (char*)malloc(len + 1);
     if (!buf)
@@ -430,30 +463,30 @@ int relai_native_send_on(uintptr_t self_addr, const char* line) {
     typedef void*(__fastcall * CtorPacketFn)(void* mem, void* str, unsigned short arg);
     typedef int(__fastcall * LockFn)(void* mtx);
     typedef void(__fastcall * SendPktFn)(void* handler, void* packet, void* a3);
-    AllocPacketFn allocPacket = (AllocPacketFn)(g_base + 0xd6f73c);
-    CtorPacketFn ctorPacket = (CtorPacketFn)(g_base + 0xd9d480);
-    LockFn lockMtx = (LockFn)(g_base + 0xd7073a);
-    LockFn unlockMtx = (LockFn)(g_base + 0xd70740);
+    AllocPacketFn allocPacket = (AllocPacketFn)(g_base + pkt->alloc_rva);
+    CtorPacketFn ctorPacket = (CtorPacketFn)(g_base + pkt->ctor_rva);
+    LockFn lockMtx = (LockFn)(g_base + pkt->lock_rva);
+    LockFn unlockMtx = (LockFn)(g_base + pkt->unlock_rva);
 
-    void* mtx = (char*)self + 0x338;
+    void* mtx = (char*)self + pkt->self_mutex_offset;
     int lrc = lockMtx(mtx);
     if (lrc != 0) {
         free(buf);
         return -3;
     }
-    void* packet = allocPacket(0xb0);
+    void* packet = allocPacket(pkt->packet_size);
     int rc = 0;
     if (!packet) {
         rc = -4;
     } else {
-        unsigned short field = *(unsigned short*)((char*)self + 0x138);
+        unsigned short field = *(unsigned short*)((char*)self + pkt->self_field_offset);
         ctorPacket(packet, &s, field);
-        void* handler = *(void**)((char*)self + 0x118);
+        void* handler = *(void**)((char*)self + pkt->self_handler_offset);
         if (!handler) {
             rc = -5;
         } else {
             void** vt = *(void***)handler;
-            SendPktFn sendPkt = (SendPktFn)vt[0x40 / 8];
+            SendPktFn sendPkt = (SendPktFn)vt[pkt->handler_send_vtable_offset / sizeof(void*)];
             sendPkt(handler, packet, NULL);
         }
     }

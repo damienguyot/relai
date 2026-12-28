@@ -12,7 +12,7 @@ Relai apporte le partage d'écran et le visionnage TeamSpeak 6 (WebRTC P2P) à T
 | `ffmpeg.exe` | Capture, encodage et décodage vidéo/audio (H.264, VP8, VP9, AV1, Opus) |
 | `relai-video.dll` | Pipeline de publication vidéo natif pour les sources moniteur/écran avec NVENC |
 
-Les données utilisateur sont stockées dans `%APPDATA%\relai` (`config.json`, `plugin.log`, `qt.log`). Seul TeamSpeak 3.6.2 build 1695203293 est accepté par le verrou de version du plugin.
+Les données utilisateur sont stockées dans `%APPDATA%\relai` (`config.json`, `plugin.log`, `qt.log`). Seul TeamSpeak 3.6.2 build 1695203293 est accepté par le verrou de version du plugin. Les RVA, hooks et offsets internes dépendant du binaire TS3 sont isolés dans la table de compatibilité `helper/cmd/ts3plugin/ts3_compat.c` (une entrée par version TS3, sélectionnée par chaîne de version et couverte par les tests C, Go et Qt).
 
 Au chargement, `relai.dll` est épinglée dans le processus (`GetModuleHandleExW` avec `GET_MODULE_HANDLE_EX_FLAG_PIN`) : TeamSpeak 3 ne peut pas démonter le module Go pendant que ses threads runtime sont encore actifs.
 
@@ -94,7 +94,7 @@ Le module `qt/relai-qt.dll` utilise Qt 5.15.2 (MSVC 2019 x64) sans `moc` ni `Q_O
 ### Pont Qt / Go
 
 - Commandes C++ vers Go : `watch`, `leave`, `set_sound`, `set_volume`, `set_options`, `share`, `stop_share`, `toggle_pause`, `accept`, `deny`, `list_sources`, `hardware_codecs`.
-- Sorties Go vers Qt : `relaiqt_init`, `relaiqt_shutdown`, `relaiqt_set_state`, `relaiqt_set_frame`, `relaiqt_show_stream`, `relaiqt_show_info`, `relaiqt_open_options`, `relaiqt_probe`.
+- Sorties Go vers Qt : `relaiqt_init` (dossier de données et version TS3 pour sélectionner le profil de compatibilité), `relaiqt_shutdown`, `relaiqt_set_state`, `relaiqt_set_frame`, `relaiqt_show_stream`, `relaiqt_show_info`, `relaiqt_open_options`, `relaiqt_probe`.
 - L'état JSON transmis contient l'état de connexion, les flux, les demandes, le visionnage, la publication, l'audio, le volume, `pluginVersion`, `showUpdateAlert` et la version disponible `updateVersion`.
 - Les trames vidéo sont en BGRA 32 bits, lignes de bas en haut, copiées sous mutex puis converties en `QImage::Format_RGB32`.
 - Le schéma `docs/contracts/qt-bridge.json` est la source unique du pont. Les fichiers `qt/qt_contract_generated.h` et `helper/cmd/ts3plugin/qt_contract_generated.go` sont générés par `scripts\relai.bat contracts`.

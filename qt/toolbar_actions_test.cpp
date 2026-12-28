@@ -14,6 +14,7 @@
 #include <QWidget>
 
 #include <cstdio>
+#include <cstring>
 
 QStringList g_commands;
 QList<QJsonObject> g_payloads;
@@ -87,15 +88,7 @@ void clearCommands() {
     g_payloads.clear();
 }
 
-} // namespace
-
-int main(int argc, char** argv) {
-    qputenv("QT_QPA_PLATFORM", "offscreen");
-    QApplication app(argc, argv);
-    i18n::setPreference(QStringLiteral("fr"));
-
-    QWidget host;
-    ToolbarActions actions(&host);
+void testToolbarActions(ToolbarActions& actions) {
     check(actions.actions().size() == 4, "quatre actions exposees");
     check(actions.startAction()->text() == QStringLiteral("Commencer un stream") &&
               actions.stopAction()->text() == QStringLiteral("Arrêter le stream") &&
@@ -193,7 +186,43 @@ int main(int argc, char** argv) {
     check(allTranslated, "textes traduits dans les cinq langues");
     i18n::setPreference(QStringLiteral("fr"));
     actions.applyState(streamState(true, false, false));
+}
 
+bool testCompatProfile(const Ts3CompatProfile*& profile) {
+    profile = ts3_compat_find_version("3.6.2 [Build: 1695203293]");
+    check(profile != nullptr, "profil de compatibilite TS3 3.6.2 present");
+    if (!profile)
+        return false;
+    check(std::strcmp(profile->version, "3.6.2") == 0 && std::strcmp(profile->build, "1695203293") == 0 &&
+              std::strcmp(profile->stable_version, "3.6.2 [Stable]") == 0 &&
+              std::strcmp(profile->lib_version, "3.6.2 [Build: 1695203293]") == 0,
+          "profil TS3 3.6.2 identifie par version et build");
+    check(profile->toolbar.main_window_toolbar_offset == 0x38 &&
+              profile->toolbar.main_window_action_map_offset == 0x3a0 && profile->toolbar.rebuild_rva == 0x2335F0,
+          "offsets et RVA TS3 3.6.2 verrouilles dans la table");
+    {
+        static constexpr unsigned char expected[] = {0x40, 0x55, 0x53, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56,
+                                                     0x48, 0x8B, 0xEC, 0x48, 0x83, 0xEC, 0x40, 0x48, 0x8B, 0xD9};
+        bool same = profile->toolbar.rebuild_prologue_len == sizeof(expected);
+        for (size_t i = 0; same && i < sizeof(expected); ++i)
+            same = expected[i] == profile->toolbar.rebuild_prologue[i];
+        check(same, "prologue RVA 0x2335f0 exact dans la table (21 octets, prefixe REX 0x40)");
+    }
+    check(ts3_compat_count() == 1 && ts3_compat_find_version("3.6.2 [Stable]") == profile,
+          "table TS3 limitee a 3.6.2 stable");
+    check(ts3_compat_find_version("3.6.3 [Build: 1695203293]") == nullptr &&
+              ts3_compat_find_version("3.6.2 [Build: 1695203292]") == nullptr &&
+              ts3_compat_find_version("3.6.2") == nullptr,
+          "versions TS3 hors table refusees");
+    qtToolbarSetTs3Version("3.6.2 [Build: 1695203293]");
+    check(qtToolbarCompatProfile() == profile, "profil TS3 3.6.2 selectionne pour la barre d'outils");
+    qtToolbarSetTs3Version("3.6.3 [Build: 1695203293]");
+    check(qtToolbarCompatProfile() == nullptr, "version TS3 inconnue sans profil barre d'outils");
+    qtToolbarSetTs3Version("3.6.2 [Build: 1695203293]");
+    return true;
+}
+
+void testActionMap(ToolbarActions& actions, const Ts3CompatProfile* profile) {
     const auto entries = actions.actionEntries();
     bool idsValid = entries.size() == 4;
     QHash<int, bool> seenIds;
@@ -208,27 +237,18 @@ int main(int argc, char** argv) {
     check(relai_toolbar::kStartStreamId == 0x0305F001 && relai_toolbar::kStopStreamId == 0x0305F002 &&
               relai_toolbar::kPauseResumeStreamId == 0x0305F003 && relai_toolbar::kSettingsId == 0x0305F004,
           "IDs personnalises stables");
-    check(relai_toolbar::kMainWindowToolBarOffset == 0x38 && relai_toolbar::kMainWindowActionMapOffset == 0x3a0 &&
-              relai_toolbar::kRebuildToolbarRva == 0x2335F0,
-          "offsets et RVA TS3 3.6.2 verrouilles");
-    {
-        static constexpr unsigned char expected[] = {0x40, 0x55, 0x53, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56,
-                                                     0x48, 0x8B, 0xEC, 0x48, 0x83, 0xEC, 0x40, 0x48, 0x8B, 0xD9};
-        bool same = sizeof(expected) == sizeof(relai_toolbar::kRebuildToolbarPrologue);
-        for (size_t i = 0; same && i < sizeof(expected); ++i)
-            same = expected[i] == relai_toolbar::kRebuildToolbarPrologue[i];
-        check(same, "prologue RVA 0x2335f0 exact (21 octets, prefixe REX 0x40)");
-    }
     check(sizeof(QHash<int, QObject*>) == sizeof(void*), "QHash TS3 = un pointeur QHashData");
 
     QHash<int, QObject*> actionMap;
     QAction nativeAway;
     QAction nativeSpeaker;
-    actionMap.insert(relai_toolbar::kDefaultAwayButtonId, &nativeAway);
-    actionMap.insert(relai_toolbar::kDefaultSpeakerButtonId, &nativeSpeaker);
+    const int awayId = profile->toolbar.default_away_button_id;
+    const int speakerId = profile->toolbar.default_speaker_button_id;
+    actionMap.insert(awayId, &nativeAway);
+    actionMap.insert(speakerId, &nativeSpeaker);
     registerToolbarActions(actionMap, actions);
-    check(actionMap.size() == 6 && actionMap.value(relai_toolbar::kDefaultAwayButtonId) == &nativeAway &&
-              actionMap.value(relai_toolbar::kDefaultSpeakerButtonId) == &nativeSpeaker,
+    check(actionMap.size() == 6 && actionMap.value(awayId) == &nativeAway &&
+              actionMap.value(speakerId) == &nativeSpeaker,
           "enregistrement preserve les actions natives");
     bool mapValid = true;
     for (const auto& entry : entries) {
@@ -239,8 +259,7 @@ int main(int argc, char** argv) {
     registerToolbarActions(actionMap, actions);
     check(actionMap.size() == 6, "double enregistrement idempotent");
     unregisterToolbarActions(actionMap, actions);
-    check(actionMap.size() == 2 && actionMap.contains(relai_toolbar::kDefaultAwayButtonId) &&
-              actionMap.contains(relai_toolbar::kDefaultSpeakerButtonId),
+    check(actionMap.size() == 2 && actionMap.contains(awayId) && actionMap.contains(speakerId),
           "desenregistrement retire uniquement les actions Relai");
     QAction foreign;
     actionMap.insert(relai_toolbar::kStartStreamId, &foreign);
@@ -248,36 +267,57 @@ int main(int argc, char** argv) {
     check(actionMap.contains(relai_toolbar::kStartStreamId) &&
               actionMap.value(relai_toolbar::kStartStreamId) == &foreign,
           "desenregistrement ne touche pas une action etrangere");
+}
 
 #ifdef RELAI_TOOLBAR_TEST
-    {
-        static QToolBar* s_toolbar = nullptr;
-        static QHash<int, QObject*>* s_map = nullptr;
-        static int s_rebuildCalls = 0;
-        auto resolve = [](QWidget*, QToolBar*& toolbar, QHash<int, QObject*>*& map) {
-            toolbar = s_toolbar;
-            map = s_map;
-            return s_toolbar != nullptr && s_map != nullptr;
-        };
-        auto moduleMatches = []() { return true; };
-        auto rebuild = [](QWidget*) { ++s_rebuildCalls; };
-        QToolBar fakeToolbar;
-        QHash<int, QObject*> fakeMap;
-        s_toolbar = &fakeToolbar;
-        s_map = &fakeMap;
-        s_rebuildCalls = 0;
-        const relai_toolbar_test::HostHooks hooks{resolve, moduleMatches, rebuild};
-        relai_toolbar_test::setHostHooks(&hooks);
-        QWidget fakeMain;
-        check(qtToolbarEnsure(&fakeMain), "controleur attache sur hote simule");
-        check(s_rebuildCalls == 1, "reconstruction TS3 demandee a l'installation");
-        check(fakeMap.contains(relai_toolbar::kStartStreamId), "actions enregistrees dans la table simulee");
-        const int installRebuilds = s_rebuildCalls;
-        qtToolbarShutdown();
-        check(s_rebuildCalls == installRebuilds, "arret ne reconstruit pas la barre TS3 pendant la fermeture");
-        check(fakeMap.isEmpty(), "actions Relai retirees de la table TS3 a l'arret");
-        relai_toolbar_test::setHostHooks(nullptr);
+void testToolbarLifecycle() {
+    static QToolBar* s_toolbar = nullptr;
+    static QHash<int, QObject*>* s_map = nullptr;
+    static int s_rebuildCalls = 0;
+    auto resolve = [](QWidget*, QToolBar*& toolbar, QHash<int, QObject*>*& map) {
+        toolbar = s_toolbar;
+        map = s_map;
+        return s_toolbar != nullptr && s_map != nullptr;
+    };
+    auto moduleMatches = []() { return true; };
+    auto rebuild = [](QWidget*) { ++s_rebuildCalls; };
+    QToolBar fakeToolbar;
+    QHash<int, QObject*> fakeMap;
+    s_toolbar = &fakeToolbar;
+    s_map = &fakeMap;
+    s_rebuildCalls = 0;
+    const relai_toolbar_test::HostHooks hooks{resolve, moduleMatches, rebuild};
+    relai_toolbar_test::setHostHooks(&hooks);
+    QWidget fakeMain;
+    check(qtToolbarEnsure(&fakeMain), "controleur attache sur hote simule");
+    check(s_rebuildCalls == 1, "reconstruction TS3 demandee a l'installation");
+    check(fakeMap.contains(relai_toolbar::kStartStreamId), "actions enregistrees dans la table simulee");
+    const int installRebuilds = s_rebuildCalls;
+    qtToolbarShutdown();
+    check(s_rebuildCalls == installRebuilds, "arret ne reconstruit pas la barre TS3 pendant la fermeture");
+    check(fakeMap.isEmpty(), "actions Relai retirees de la table TS3 a l'arret");
+    relai_toolbar_test::setHostHooks(nullptr);
+}
+#endif
+
+} // namespace
+
+int main(int argc, char** argv) {
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+    QApplication app(argc, argv);
+    i18n::setPreference(QStringLiteral("fr"));
+
+    QWidget host;
+    ToolbarActions actions(&host);
+    testToolbarActions(actions);
+    const Ts3CompatProfile* profile = nullptr;
+    if (!testCompatProfile(profile)) {
+        std::printf("RESULT failures=%d\n", failures);
+        return 1;
     }
+    testActionMap(actions, profile);
+#ifdef RELAI_TOOLBAR_TEST
+    testToolbarLifecycle();
 #endif
 
     std::printf("RESULT failures=%d\n", failures);

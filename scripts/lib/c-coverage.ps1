@@ -27,6 +27,12 @@ $cases = @(
         Target = 'ts3parse.c'
     },
     @{
+        Name = 'test_ts3_compat'
+        Sources = @('ctests\test_ts3_compat.c', 'helper\cmd\ts3plugin\ts3_compat.c')
+        Includes = @('helper\cmd\ts3plugin')
+        Target = 'ts3_compat.c'
+    },
+    @{
         Name = 'test_pointer_convert'
         Sources = @('ctests\test_pointer_convert.c', 'native\video\pointer_convert.c')
         Includes = @('native\video')

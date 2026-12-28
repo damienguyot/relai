@@ -9,16 +9,18 @@
 #include <QPointer>
 #include <QString>
 
+#include "ts3_compat.h"
+
 class QAction;
 class QToolBar;
 class QWidget;
 class QIcon;
 
-// Contrat interne TS3 3.6.2 build 1695203293 utilise pour enregistrer les
-// actions personnalisees dans le selecteur "Personnaliser la barre d'outils".
-// L'identifiant 32 bits encode le type dans l'octet haut (0x03 = QAction),
-// la categorie dans l'octet 16..23 (0x05 = Status) et un index dans les
-// 16 bits bas. MainWindow stocke un QHash<int, QObject*> a +0x3a0.
+// Identifiants des actions personnalisees Relai exposees dans le selecteur de
+// barre d'outils TS3. L'identifiant 32 bits encode le type dans l'octet haut
+// (0x03 = QAction), la categorie dans l'octet 16..23 (0x05 = Status) et un
+// index dans les 16 bits bas. Les offsets du MainWindow, les IDs natifs et la
+// RVA de reconstruction vivent dans la table ts3_compat (profil par version).
 namespace relai_toolbar {
 
 inline constexpr int kStartStreamId = 0x0305F001;
@@ -27,16 +29,6 @@ inline constexpr int kPauseResumeStreamId = 0x0305F003;
 inline constexpr int kSettingsId = 0x0305F004;
 inline constexpr int kActionHighByte = 0x03;
 inline constexpr int kStatusCategory = 0x05;
-inline constexpr int kDefaultAwayButtonId = 0x01050006;
-inline constexpr int kDefaultSpeakerButtonId = 0x0105000A;
-inline constexpr quintptr kMainWindowToolBarOffset = 0x38;
-inline constexpr quintptr kMainWindowActionMapOffset = 0x3a0;
-inline constexpr quintptr kRebuildToolbarRva = 0x2335F0;
-// Prologue exact de 0x2335f0 (TS3 3.6.2 build 1695203293) : push rbp avec
-// prefixe REX 0x40, pushes callee-saved, mov rbp/rsp, sub rsp,0x40, mov rbx,rcx.
-inline constexpr unsigned char kRebuildToolbarPrologue[] = {0x40, 0x55, 0x53, 0x56, 0x57, 0x41, 0x54,
-                                                            0x41, 0x55, 0x41, 0x56, 0x48, 0x8B, 0xEC,
-                                                            0x48, 0x83, 0xEC, 0x40, 0x48, 0x8B, 0xD9};
 
 } // namespace relai_toolbar
 
@@ -86,6 +78,8 @@ void registerToolbarActions(QHash<int, QObject*>& actionMap, const ToolbarAction
 void unregisterToolbarActions(QHash<int, QObject*>& actionMap, const ToolbarActions& actions);
 
 // Cycle de vie dans le processus TS3 (thread GUI uniquement).
+void qtToolbarSetTs3Version(const char* version);
+const Ts3CompatProfile* qtToolbarCompatProfile();
 bool qtToolbarEnsure(QWidget* mainWindow);
 void qtToolbarSetState(const QJsonObject& state);
 void qtToolbarShutdown();

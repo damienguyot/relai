@@ -20,6 +20,7 @@ $dllArgs = @(
     (Join-Path $root 'ctests\plugin_pin_stub.c'),
     (Join-Path $root 'helper\cmd\ts3plugin\plugin.c'),
     (Join-Path $root 'helper\cmd\ts3plugin\ts3parse.c'),
+    (Join-Path $root 'helper\cmd\ts3plugin\ts3_compat.c'),
     '-o', $fixture,
     '-luser32', '-lshell32'
 )

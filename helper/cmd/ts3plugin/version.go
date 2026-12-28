@@ -8,30 +8,28 @@ import (
 const (
 	// pluginVersion est la version publiee du plugin Relai (tag vX.Y.Z-tsA.B.C).
 	pluginVersion = "1.1.0"
-	// requiredTS3Version est la version stable supportee du client TS3.
+	// requiredTS3Version est la version stable du client TS3 utilisee pour les
+	// tags de release ; la table de compatibilite C reste la source des
+	// versions et RVA supportees.
 	requiredTS3Version = "3.6.2"
-	// requiredTS3ClientVersion est la version stable supportee du client TS3.
-	requiredTS3ClientVersion = requiredTS3Version + " [Stable]"
-	// stableTS3ClientLibVersion est la chaine exacte renvoyee par
-	// getClientLibVersion pour le client TS3 3.6.2 stable (build 1695203293).
-	stableTS3ClientLibVersion = requiredTS3Version + " [Build: 1695203293]"
 )
 
 // ts3ClientVersionProvider est injecte par les tests ; en production il lit
 // getClientLibVersion via le shim C.
 var ts3ClientVersionProvider = readTS3ClientLibVersion
 
-// validateTS3ClientVersion n'accepte que le client TS3 3.6.2 stable : la
-// version lisible demandee ou la chaine API avec son build stable.
+// validateTS3ClientVersion n'accepte que les versions presentes dans la table
+// de compatibilite TS3 (actuellement TS3 3.6.2, libelle stable ou build).
 func validateTS3ClientVersion(version string) error {
 	v := strings.TrimSpace(version)
-	if v == requiredTS3ClientVersion || v == stableTS3ClientLibVersion {
+	if ts3CompatSupportsVersion(v) {
 		return nil
 	}
+	required := ts3CompatRequiredLabel()
 	if v == "" {
-		return fmt.Errorf("version du client TS3 introuvable (requise: %s)", requiredTS3ClientVersion)
+		return fmt.Errorf("version du client TS3 introuvable (requise: %s)", required)
 	}
-	return fmt.Errorf("version du client TS3 non supportee: %q (requise: %s)", v, requiredTS3ClientVersion)
+	return fmt.Errorf("version du client TS3 non supportee: %q (requise: %s)", v, required)
 }
 
 func checkTS3ClientVersion() error {

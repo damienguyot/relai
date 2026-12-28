@@ -23,6 +23,10 @@ namespace {
 
 using ToolbarMap = QHash<int, QObject*>;
 
+const Ts3CompatProfile* g_ts3Compat = nullptr;
+bool g_prologueWarned = false;
+bool g_resolveWarned = false;
+
 QIcon paintIcon(const QString& kind, const QColor& color) {
     auto paint = [&](int size) {
         QPixmap pm(size, size);
@@ -79,6 +83,9 @@ QColor defaultIconColor() {
 }
 
 bool ts3ModuleMatches() {
+    const Ts3CompatProfile* profile = g_ts3Compat;
+    if (!profile)
+        return false;
     HMODULE exe = GetModuleHandleW(nullptr);
     if (!exe)
         return false;
@@ -94,46 +101,46 @@ bool ts3ModuleMatches() {
     if (_wcsicmp(fileName, L"ts3client_win64.exe") != 0)
         return false;
     const auto* prologue =
-        reinterpret_cast<const unsigned char*>(reinterpret_cast<quintptr>(exe) + relai_toolbar::kRebuildToolbarRva);
+        reinterpret_cast<const unsigned char*>(reinterpret_cast<quintptr>(exe) + profile->toolbar.rebuild_rva);
     MEMORY_BASIC_INFORMATION mbi{};
     if (VirtualQuery(prologue, &mbi, sizeof(mbi)) == 0 || mbi.State != MEM_COMMIT ||
         (mbi.Protect & (PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_READONLY)) == 0)
         return false;
-    return std::memcmp(prologue, relai_toolbar::kRebuildToolbarPrologue,
-                       sizeof(relai_toolbar::kRebuildToolbarPrologue)) == 0;
+    return std::memcmp(prologue, profile->toolbar.rebuild_prologue, profile->toolbar.rebuild_prologue_len) == 0;
 }
 
 void callRebuildToolbar(QWidget* mainWindow) {
-    if (!mainWindow || !ts3ModuleMatches())
+    const Ts3CompatProfile* profile = g_ts3Compat;
+    if (!mainWindow || !profile || !ts3ModuleMatches())
         return;
     using RebuildFn = void (*)(void*);
     HMODULE exe = GetModuleHandleW(nullptr);
-    auto fn = reinterpret_cast<RebuildFn>(reinterpret_cast<quintptr>(exe) + relai_toolbar::kRebuildToolbarRva);
+    auto fn = reinterpret_cast<RebuildFn>(reinterpret_cast<quintptr>(exe) + profile->toolbar.rebuild_rva);
     fn(mainWindow);
 }
 
 bool resolveMainWindow(QWidget* widget, QToolBar*& toolbar, ToolbarMap*& map) {
-    if (!widget || !widget->metaObject())
+    const Ts3CompatProfile* profile = g_ts3Compat;
+    if (!profile || !widget || !widget->metaObject())
         return false;
     if (QLatin1String(widget->metaObject()->className()) != QLatin1String("MainWindow"))
         return false;
     const auto* base = reinterpret_cast<const char*>(widget);
-    auto* toolbarObj = *reinterpret_cast<QObject* const*>(base + relai_toolbar::kMainWindowToolBarOffset);
+    auto* toolbarObj = *reinterpret_cast<QObject* const*>(base + profile->toolbar.main_window_toolbar_offset);
     toolbar = qobject_cast<QToolBar*>(toolbarObj);
     if (!toolbar)
         return false;
-    map = reinterpret_cast<ToolbarMap*>(const_cast<char*>(base + relai_toolbar::kMainWindowActionMapOffset));
+    map = reinterpret_cast<ToolbarMap*>(const_cast<char*>(base + profile->toolbar.main_window_action_map_offset));
     // Les boutons Away/Speaker sont enregistres par TS3 lors de la premiere
     // construction de la barre : leur presence garantit que la table d'actions
     // et le QToolBar sont prets.
-    return map->contains(relai_toolbar::kDefaultAwayButtonId) && map->contains(relai_toolbar::kDefaultSpeakerButtonId);
+    return map->contains(profile->toolbar.default_away_button_id) &&
+           map->contains(profile->toolbar.default_speaker_button_id);
 }
 
 QPointer<QWidget> g_mainWindow;
 ToolbarActions* g_actions = nullptr;
 QJsonObject g_state;
-bool g_prologueWarned = false;
-bool g_resolveWarned = false;
 
 #ifdef RELAI_TOOLBAR_TEST
 using TestHostHooks = ::relai_toolbar_test::HostHooks;
@@ -210,6 +217,16 @@ void setHostHooks(const HostHooks* hooks) {
 }
 } // namespace relai_toolbar_test
 #endif
+
+void qtToolbarSetTs3Version(const char* version) {
+    g_ts3Compat = ts3_compat_find_version(version);
+    g_prologueWarned = false;
+    g_resolveWarned = false;
+}
+
+const Ts3CompatProfile* qtToolbarCompatProfile() {
+    return g_ts3Compat;
+}
 
 ToolbarActions::ToolbarActions(QWidget* dialogParent, QObject* parent)
     : QObject(parent), dialogParent_(dialogParent), iconColor_(defaultIconColor()) {
