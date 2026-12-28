@@ -362,12 +362,6 @@ func goTs3OnMenu(id C.int) {
 		} else if logger != nil {
 			logger.Warn("action dev refusee : mode developpement inactif", "menu", 4)
 		}
-	case 5:
-		if devModeEnabled(appDataDir) {
-			go startFullUpdateFn()
-		} else if logger != nil {
-			logger.Warn("action dev refusee : mode developpement inactif", "menu", 5)
-		}
 	}
 }
 

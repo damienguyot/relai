@@ -639,14 +639,13 @@ __declspec(dllexport) void ts3plugin_shutdown(void) {
 
 __declspec(dllexport) void ts3plugin_initMenus(struct PluginMenuItem*** menuItems, char** menuIcon) {
     *menuIcon = NULL;
-    const char* texts[5] = {
+    const char* texts[4] = {
         "Réglages...",
         "Ouvrir le repo GitHub",
         "Vérifier les mises à jour",
         "Recharger l'interface Qt",
-        "Mettre à jour et redémarrer TS3",
     };
-    int count = goTs3IsDevMode() ? 5 : 3;
+    int count = goTs3IsDevMode() ? 4 : 3;
     struct PluginMenuItem** items = (struct PluginMenuItem**)malloc(sizeof(struct PluginMenuItem*) * (count + 1));
     for (int i = 0; i < count; ++i) {
         struct PluginMenuItem* item = (struct PluginMenuItem*)calloc(1, sizeof(struct PluginMenuItem));
