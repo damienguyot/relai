@@ -308,17 +308,20 @@ func (a *App) OnPacket(payload string) {
 		a.releasePacketWorkspace(ws)
 		a.endNotifyBatch()
 	}()
+	// Une ligne courte d'un paquet volumineux (plusieurs lignes separees par
+	// \n/\r/\0) pointe dans le tampon complet du paquet : detacher les valeurs
+	// des que le paquet depasse la borne, pas seulement la ligne courante.
+	detach := len(payload) > maxStoredLineBytes
 	ws.lines = splitLinesInto(payload, ws.lines[:0])
 	for _, line := range ws.lines {
-		a.onLine(ws, line)
+		a.onLine(ws, line, detach)
 	}
 }
 
-func (a *App) onLine(ws *packetWorkspace, line string) {
+func (a *App) onLine(ws *packetWorkspace, line string, detach bool) {
 	rec, rest, more := nextRecord(line)
 	name, params := parseLineInto(ws.maps[0], rec)
-	largeLine := len(line) > maxStoredLineBytes
-	if largeLine {
+	if detach {
 		cloneParamValues(params)
 	}
 	if name == "error" {
@@ -342,7 +345,7 @@ func (a *App) onLine(ws *packetWorkspace, line string) {
 			continue
 		}
 		rp := parseParamsInto(ws.maps[nextIdx], rec)
-		if largeLine {
+		if detach {
 			cloneParamValues(rp)
 		}
 		for k, v := range prev {

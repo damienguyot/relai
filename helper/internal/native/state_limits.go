@@ -26,7 +26,7 @@ const (
 	maxPendingCommandNotes = 8
 	// Charge utile JSON maximale d'une notification streamsignaling.
 	maxSignalingJSONBytes = 64 << 10
-	// Au-dela de cette taille de ligne, les valeurs stockees sont clonees
+	// Au-dela de cette taille de paquet, les valeurs stockees sont clonees
 	// pour ne pas retenir la charge utile complete via une sous-chaine Go.
 	maxStoredLineBytes = 4096
 )
@@ -43,9 +43,9 @@ func truncateUTF8Bytes(s string, max int) string {
 	return s[:i]
 }
 
-// cloneParamValues detache les valeurs d'une ligne de notification volumineuse
-// de son tampon d'origine : sans cela, conserver un pseudo ou un nom court
-// retiendrait toute la charge utile jusqu'a sa suppression de l'etat.
+// cloneParamValues detache les valeurs d'une notification volumineuse de son
+// tampon d'origine : sans cela, conserver un pseudo ou un nom court retiendrait
+// toute la charge utile jusqu'a sa suppression de l'etat.
 func cloneParamValues(params map[string]string) {
 	for k, v := range params {
 		params[k] = strings.Clone(v)
