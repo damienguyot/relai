@@ -50,6 +50,32 @@ func TestResolvePluginDataDirRejectsRelativeOverride(t *testing.T) {
 	}
 }
 
+func TestAudioTestMarkersEnableShareAndPlayback(t *testing.T) {
+	saved := hooks
+	t.Cleanup(func() { hooks = saved })
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, markerDevDir), []byte(t.TempDir()), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, markerTestNoAudio), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, markerTestAudioPlayback), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, markerTestShareAudio), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("RELAI_TEST_NO_AUDIO", "1")
+	loadTestHooks(dir)
+	if got := os.Getenv("RELAI_TEST_NO_AUDIO"); got != "0" {
+		t.Fatalf("sortie audio attendue active: RELAI_TEST_NO_AUDIO=%q", got)
+	}
+	if !hooks.audioPlayback || !hooks.shareAudio {
+		t.Fatalf("marqueurs audio non charges: %+v", hooks)
+	}
+}
+
 func TestAutoWatchMarkerSelectsStreamByName(t *testing.T) {
 	saved := hooks
 	t.Cleanup(func() { hooks = saved })

@@ -16,9 +16,11 @@ import (
 // %APPDATA%\relai (absents en usage normal). Ils ne font pas partie du
 // chemin utilisateur : les garder ici isole main.go du code de diagnostic.
 type testHooks struct {
-	connectCmd string
-	autoShare  string
-	autoWatch  string
+	connectCmd    string
+	autoShare     string
+	autoWatch     string
+	shareAudio    bool
+	audioPlayback bool
 }
 
 // autoWatchTarget selectionne le flux a regarder : "1" (ou marqueur vide)
@@ -42,6 +44,11 @@ func loadTestHooks(dataDir string) {
 	if hasMarker(dataDir, markerTestNoAudio) {
 		_ = os.Setenv("RELAI_TEST_NO_AUDIO", "1")
 	}
+	if hasMarker(dataDir, markerTestAudioPlayback) {
+		_ = os.Setenv("RELAI_TEST_NO_AUDIO", "0")
+		hooks.audioPlayback = true
+	}
+	hooks.shareAudio = hasMarker(dataDir, markerTestShareAudio)
 	applyTestUpdateBaseURL(dataDir)
 	if hasMarker(dataDir, markerTestUpdateAutoConfirm) {
 		updateDialogFunc = testUpdateDialog
@@ -96,6 +103,9 @@ func (h testHooks) onSessionConnected(session uintptr, s *pluginSession) {
 			logger.Info("test connect cmd sent", "rc", rc)
 		}
 	}
+	if h.audioPlayback {
+		s.app.OnSetSound(true)
+	}
 	if h.autoWatch != "" {
 		a := s.app
 		go func() {
@@ -119,7 +129,7 @@ func (h testHooks) onSessionConnected(session uintptr, s *pluginSession) {
 		a := s.app
 		src := h.autoShare
 		time.AfterFunc(1500*time.Millisecond, func() {
-			a.OnShare(media.PublishOptions{Source: desktop.EnrichCaptureSource(media.CaptureSource{Kind: src, Title: ""}), FPS: 30, Resolution: "source", Accessibility: 1, MasterVolume: 100, AudioMode: "all"})
+			a.OnShare(media.PublishOptions{Source: desktop.EnrichCaptureSource(media.CaptureSource{Kind: src, Title: ""}), FPS: 30, Resolution: "source", Accessibility: 1, MasterVolume: 100, AudioMode: "all", Audio: h.shareAudio})
 		})
 		go func() {
 			for range 180 {

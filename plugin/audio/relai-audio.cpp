@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
@@ -266,7 +267,7 @@ int runSelfTestPCM(DWORD durationMs) {
     return 0;
 }
 
-int runTonePlayer(DWORD durationMs, double frequency, int amplitude) {
+int runTonePlayer(DWORD durationMs, double frequency, int amplitude, const std::atomic<bool>* stop = nullptr) {
     if (durationMs == 0)
         durationMs = 800;
     if (frequency <= 0.0)
@@ -341,6 +342,12 @@ int runTonePlayer(DWORD durationMs, double frequency, int amplitude) {
     uint64_t written = 0;
     const ULONGLONG started = GetTickCount64();
     while (written < totalFrames) {
+        if (stop && stop->load()) {
+            client->Stop();
+            render->Release();
+            client->Release();
+            return 0;
+        }
         UINT32 padding = 0;
         if (FAILED(client->GetCurrentPadding(&padding))) {
             hr = E_FAIL;
@@ -655,6 +662,69 @@ int runSelfTestLoopback(DWORD durationMs) {
     return rc;
 }
 
+int runSelfTestMute(DWORD durationMs, bool exitOnStdinEof) {
+    if (durationMs == 0)
+        durationMs = 10000;
+    HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    if (FAILED(hr))
+        return 1;
+    int rc = 1;
+    {
+        EndpointMuteGuard mute;
+        std::wstring err;
+        if (!mute.muteDefaultEndpoint(err)) {
+            logLine("RELAI_AUDIO_SELFTEST_ERROR mute: %ls", err.c_str());
+        } else {
+            logLine("RELAI_AUDIO_SELFTEST_MUTE_READY");
+            auto stop = std::make_shared<std::atomic<bool>>(false);
+            if (exitOnStdinEof) {
+                std::thread([stop]() {
+                    char buf[64];
+                    while (std::fread(buf, 1, sizeof(buf), stdin) > 0) {
+                    }
+                    stop->store(true);
+                }).detach();
+            }
+            const ULONGLONG started = GetTickCount64();
+            while (!stop->load() && GetTickCount64() - started < durationMs)
+                Sleep(20);
+            rc = 0;
+        }
+    }
+    CoUninitialize();
+    return rc;
+}
+
+int runGuardedTone(DWORD durationMs, double frequency, int amplitude, bool exitOnStdinEof) {
+    if (durationMs == 0)
+        durationMs = 2000;
+    HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    if (FAILED(hr))
+        return 1;
+    int rc = 1;
+    {
+        EndpointMuteGuard mute;
+        std::wstring err;
+        if (!mute.muteDefaultEndpoint(err)) {
+            logLine("RELAI_AUDIO_SELFTEST_ERROR mute: %ls", err.c_str());
+        } else {
+            logLine("RELAI_AUDIO_SELFTEST_TONE_READY");
+            auto stop = std::make_shared<std::atomic<bool>>(false);
+            if (exitOnStdinEof) {
+                std::thread([stop]() {
+                    char buf[64];
+                    while (std::fread(buf, 1, sizeof(buf), stdin) > 0) {
+                    }
+                    stop->store(true);
+                }).detach();
+            }
+            rc = runTonePlayer(durationMs, frequency, amplitude, stop.get());
+        }
+    }
+    CoUninitialize();
+    return rc;
+}
+
 } // namespace
 
 int wmain(int argc, wchar_t** argv) {
@@ -669,6 +739,8 @@ int wmain(int argc, wchar_t** argv) {
     bool listApps = false;
     bool selfTestPCM = false;
     bool selfTestLoopback = false;
+    bool selfTestMute = false;
+    bool selfTestTone = false;
     bool tonePlayer = false;
     double toneFrequency = 440.0;
     int toneAmplitude = 12000;
@@ -687,6 +759,10 @@ int wmain(int argc, wchar_t** argv) {
             selfTestPCM = true;
         } else if (arg == L"--self-test-loopback") {
             selfTestLoopback = true;
+        } else if (arg == L"--self-test-mute") {
+            selfTestMute = true;
+        } else if (arg == L"--self-test-tone") {
+            selfTestTone = true;
         } else if (arg == L"--tone-player") {
             tonePlayer = true;
         } else if (arg == L"--frequency" && i + 1 < argc) {
@@ -718,6 +794,10 @@ int wmain(int argc, wchar_t** argv) {
         return runTonePlayer(durationMs, toneFrequency, toneAmplitude);
     if (selfTestLoopback)
         return runSelfTestLoopback(durationMs);
+    if (selfTestMute)
+        return runSelfTestMute(durationMs, exitOnStdinEof);
+    if (selfTestTone)
+        return runGuardedTone(durationMs, toneFrequency, toneAmplitude, exitOnStdinEof);
     if (listApps)
         return listAudioApps();
     DWORD targetPid = includeMode ? includePid : excludePid;

@@ -27,6 +27,7 @@ type ts6PionPublisher struct {
 	ctx       context.Context
 	pub       *stream.Published
 	frames    [][]byte
+	audio     [][]byte
 	accepted  atomic.Int32
 	connected atomic.Int32
 	closeOnce sync.Once
@@ -85,11 +86,16 @@ func parseIVFFrames(data []byte) ([][]byte, error) {
 
 func startTS6PionPublisher(t *testing.T, ctx context.Context, st *stream.Streams, name string, frames [][]byte) *ts6PionPublisher {
 	t.Helper()
-	pub, err := st.Publish(ctx, stream.PublishOptions{Name: name})
+	return startTS6PionPublisherWithAudio(t, ctx, st, name, frames, nil)
+}
+
+func startTS6PionPublisherWithAudio(t *testing.T, ctx context.Context, st *stream.Streams, name string, frames, audioPackets [][]byte) *ts6PionPublisher {
+	t.Helper()
+	pub, err := st.Publish(ctx, stream.PublishOptions{Name: name, Audio: len(audioPackets) > 0})
 	if err != nil {
 		t.Fatalf("publication TS6 %q: %v", name, err)
 	}
-	p := &ts6PionPublisher{ctx: ctx, pub: pub, frames: frames}
+	p := &ts6PionPublisher{ctx: ctx, pub: pub, frames: frames, audio: audioPackets}
 	pub.OnRequest(p.handleRequest)
 	t.Cleanup(p.close)
 	return p
@@ -103,58 +109,84 @@ func (p *ts6PionPublisher) handleRequest(req *stream.JoinRequest) {
 	}()
 }
 
+type pionPublisherPeer struct {
+	pc    *webrtc.PeerConnection
+	video *webrtc.TrackLocalStaticSample
+	audio *webrtc.TrackLocalStaticSample
+	offer string
+}
+
 func (p *ts6PionPublisher) acceptViewer(req *stream.JoinRequest) error {
-	pc, track, offer, err := newPionPublisherPeer(&p.connected)
+	peer, err := newPionPublisherPeer(&p.connected, len(p.audio) > 0)
 	if err != nil {
 		return err
 	}
 	p.mu.Lock()
-	p.pcs = append(p.pcs, pc)
+	p.pcs = append(p.pcs, peer.pc)
 	p.mu.Unlock()
 	acceptCtx, cancel := context.WithTimeout(p.ctx, 10*time.Second)
 	defer cancel()
-	viewer, err := req.Accept(acceptCtx, offer, stream.AcceptOptions{Message: "relai-e2e"})
+	viewer, err := req.Accept(acceptCtx, peer.offer, stream.AcceptOptions{Message: "relai-e2e"})
 	if err != nil {
-		_ = pc.Close()
+		_ = peer.pc.Close()
 		return fmt.Errorf("acceptation spectateur: %w", err)
 	}
 	viewer.OnAnswer(func(sdp string) {
 		go func() {
-			if err := pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeAnswer, SDP: sdp}); err != nil {
+			if err := peer.pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeAnswer, SDP: sdp}); err != nil {
 				p.recordError(fmt.Errorf("answer Pion: %w", err))
 			}
 		}()
 	})
 	viewer.OnCandidate(func(c stream.IceCandidate) {
 		go func() {
-			_ = pc.AddICECandidate(webrtc.ICECandidateInit{
+			_ = peer.pc.AddICECandidate(webrtc.ICECandidateInit{
 				Candidate: c.Candidate, SDPMid: c.SDPMid, SDPMLineIndex: c.SDPMLineIndex,
 			})
 		}()
 	})
 	p.accepted.Add(1)
-	go p.writeFrames(pc, track)
+	go p.writeFrames(peer.pc, peer.video)
+	if peer.audio != nil {
+		go p.writeAudio(peer.pc, peer.audio)
+	}
 	return nil
 }
 
-func newPionPublisherPeer(connected *atomic.Int32) (*webrtc.PeerConnection, *webrtc.TrackLocalStaticSample, string, error) {
+func newPionPublisherPeer(connected *atomic.Int32, withAudio bool) (*pionPublisherPeer, error) {
 	se := webrtc.SettingEngine{}
 	se.SetICEMulticastDNSMode(ice.MulticastDNSModeDisabled)
 	api := webrtc.NewAPI(webrtc.WithSettingEngine(se))
 	pc, err := api.NewPeerConnection(webrtc.Configuration{})
 	if err != nil {
-		return nil, nil, "", fmt.Errorf("PeerConnection publieur: %w", err)
+		return nil, fmt.Errorf("PeerConnection publieur: %w", err)
 	}
-	track, err := webrtc.NewTrackLocalStaticSample(webrtc.RTPCodecCapability{
+	peer := &pionPublisherPeer{pc: pc}
+	video, err := webrtc.NewTrackLocalStaticSample(webrtc.RTPCodecCapability{
 		MimeType: webrtc.MimeTypeVP8, ClockRate: 90000,
 	}, "video", "ts6-e2e")
 	if err != nil {
 		_ = pc.Close()
-		return nil, nil, "", fmt.Errorf("piste VP8: %w", err)
+		return nil, fmt.Errorf("piste VP8: %w", err)
 	}
-	if _, err := pc.AddTrack(track); err != nil {
+	if _, err := pc.AddTrack(video); err != nil {
 		_ = pc.Close()
-		return nil, nil, "", fmt.Errorf("ajout piste VP8: %w", err)
+		return nil, fmt.Errorf("ajout piste VP8: %w", err)
+	}
+	peer.video = video
+	if withAudio {
+		audio, err := webrtc.NewTrackLocalStaticSample(webrtc.RTPCodecCapability{
+			MimeType: webrtc.MimeTypeOpus, ClockRate: 48000, Channels: 2, SDPFmtpLine: "minptime=10;useinbandfec=1",
+		}, "audio", "ts6-e2e")
+		if err != nil {
+			_ = pc.Close()
+			return nil, fmt.Errorf("piste Opus: %w", err)
+		}
+		if _, err := pc.AddTrack(audio); err != nil {
+			_ = pc.Close()
+			return nil, fmt.Errorf("ajout piste Opus: %w", err)
+		}
+		peer.audio = audio
 	}
 	pc.OnConnectionStateChange(func(st webrtc.PeerConnectionState) {
 		if st == webrtc.PeerConnectionStateConnected {
@@ -164,20 +196,21 @@ func newPionPublisherPeer(connected *atomic.Int32) (*webrtc.PeerConnection, *web
 	offer, err := pc.CreateOffer(nil)
 	if err != nil {
 		_ = pc.Close()
-		return nil, nil, "", fmt.Errorf("offre Pion: %w", err)
+		return nil, fmt.Errorf("offre Pion: %w", err)
 	}
 	gather := webrtc.GatheringCompletePromise(pc)
 	if err := pc.SetLocalDescription(offer); err != nil {
 		_ = pc.Close()
-		return nil, nil, "", fmt.Errorf("description locale Pion: %w", err)
+		return nil, fmt.Errorf("description locale Pion: %w", err)
 	}
 	select {
 	case <-gather:
 	case <-time.After(5 * time.Second):
 		_ = pc.Close()
-		return nil, nil, "", errors.New("collecte ICE publieur trop lente")
+		return nil, errors.New("collecte ICE publieur trop lente")
 	}
-	return pc, track, pc.LocalDescription().SDP, nil
+	peer.offer = pc.LocalDescription().SDP
+	return peer, nil
 }
 
 func (p *ts6PionPublisher) writeFrames(pc *webrtc.PeerConnection, track *webrtc.TrackLocalStaticSample) {
@@ -191,6 +224,24 @@ func (p *ts6PionPublisher) writeFrames(pc *webrtc.PeerConnection, track *webrtc.
 			frame := p.frames[idx%len(p.frames)]
 			if err := track.WriteSample(media.Sample{Data: frame, Duration: 33 * time.Millisecond}); err != nil {
 				p.recordError(fmt.Errorf("ecriture trame VP8: %w", err))
+				_ = pc.Close()
+				return
+			}
+		}
+	}
+}
+
+func (p *ts6PionPublisher) writeAudio(pc *webrtc.PeerConnection, track *webrtc.TrackLocalStaticSample) {
+	ticker := time.NewTicker(20 * time.Millisecond)
+	defer ticker.Stop()
+	for idx := 0; ; idx++ {
+		select {
+		case <-p.ctx.Done():
+			return
+		case <-ticker.C:
+			pkt := p.audio[idx%len(p.audio)]
+			if err := track.WriteSample(media.Sample{Data: pkt, Duration: 20 * time.Millisecond}); err != nil {
+				p.recordError(fmt.Errorf("ecriture paquet Opus: %w", err))
 				_ = pc.Close()
 				return
 			}

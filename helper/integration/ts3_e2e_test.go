@@ -330,10 +330,30 @@ func tailString(s string, max int) string {
 }
 
 type ts3Viewer struct {
-	pc      *webrtc.PeerConnection
-	frames  chan []byte
-	packets atomic.Int64
-	errCh   chan error
+	pc           *webrtc.PeerConnection
+	frames       chan []byte
+	audio        chan []byte
+	packets      atomic.Int64
+	audioPackets atomic.Int64
+	errCh        chan error
+}
+
+func (v *ts3Viewer) readAudio(track *webrtc.TrackRemote) {
+	for {
+		pkt, _, err := track.ReadRTP()
+		if err != nil {
+			return
+		}
+		if len(pkt.Payload) == 0 {
+			continue
+		}
+		v.audioPackets.Add(1)
+		cp := append([]byte(nil), pkt.Payload...)
+		select {
+		case v.audio <- cp:
+		default:
+		}
+	}
 }
 
 func (v *ts3Viewer) readVideo(track *webrtc.TrackRemote) {
@@ -383,9 +403,13 @@ func attachTS3Viewer(t *testing.T, ctx context.Context, view *stream.View) *ts3V
 	if err != nil {
 		t.Fatalf("PeerConnection spectateur: %v", err)
 	}
-	v := &ts3Viewer{pc: pc, frames: make(chan []byte, 4), errCh: make(chan error, 4)}
+	v := &ts3Viewer{pc: pc, frames: make(chan []byte, 4), audio: make(chan []byte, 2048), errCh: make(chan error, 4)}
 	pc.OnTrack(func(track *webrtc.TrackRemote, _ *webrtc.RTPReceiver) {
 		if track.Kind() != webrtc.RTPCodecTypeVideo {
+			if strings.EqualFold(track.Codec().MimeType, webrtc.MimeTypeOpus) {
+				go v.readAudio(track)
+				return
+			}
 			go func() {
 				buf := make([]byte, 1500)
 				for {

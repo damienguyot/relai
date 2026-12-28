@@ -15,6 +15,8 @@ const (
 	markerQtShotDialogs         = "qt_shot_dialogs"
 	markerTestConnectCmd        = "test_connect_cmd"
 	markerTestAutoShare         = "test_auto_share"
+	markerTestShareAudio        = "test_share_audio"
+	markerTestAudioPlayback     = "test_audio_playback"
 	markerTestAutoWatch         = "test_auto_watch"
 	markerTestExitMs            = "test_exit_ms"
 	markerTestNoAudio           = "test_no_audio"
