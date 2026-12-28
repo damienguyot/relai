@@ -13,10 +13,17 @@ const (
 	maxPendingViewStreams     = 4
 	maxSignalingSDPBytes      = 16 << 10
 	maxSignalingCandidateSize = 2048
+	maxSignalingMidBytes      = 256
 )
 
 func validSignalingCandidate(c stream.IceCandidate) bool {
-	return len(c.Candidate) > 0 && len(c.Candidate) <= maxSignalingCandidateSize
+	if len(c.Candidate) == 0 || len(c.Candidate) > maxSignalingCandidateSize {
+		return false
+	}
+	if c.SDPMid != nil && len(*c.SDPMid) > maxSignalingMidBytes {
+		return false
+	}
+	return true
 }
 
 // storeEarlyAnswerLocked enregistre une reponse SDP precoce sans depasser les
