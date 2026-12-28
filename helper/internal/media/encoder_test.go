@@ -225,7 +225,7 @@ func TestHardwareEncodeSmoke(t *testing.T) {
 			}
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
-			enc, err := startVideoEncode(ctx, ff, plan, CaptureSource{Kind: "test"}, 800_000, "360p")
+			enc, err := startVideoEncode(ctx, ff, plan, CaptureSource{Kind: "test"})
 			if err != nil {
 				t.Skipf("encodeur materiel inutilisable: %v", err)
 			}
@@ -383,7 +383,7 @@ func TestH264EncodeAccessUnitsRoundTrip(t *testing.T) {
 	ff := ffmpegForTest(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	enc, err := startVideoEncode(ctx, ff, resolveEncoderPlan("h264", false, ff), CaptureSource{Kind: "test"}, 800_000, "360p")
+	enc, err := startVideoEncode(ctx, ff, resolveEncoderPlan("h264", false, ff), CaptureSource{Kind: "test"})
 	if err != nil {
 		t.Fatal(err)
 	}

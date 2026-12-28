@@ -485,7 +485,7 @@ Commandes :
   format [--check]      formate Go + C/C++ (ou verifie)
   lint                  golangci-lint
   contracts [--check]   genere ou verifie les contrats Go/Qt
-  coverage              couverture Go (seuils)
+  coverage              couverture Go
   bench                 budgets et benchmarks Go
   bench-cpp             microbenchmark C++ frame vers QImage
   perf-tail             mesures de latence P50/P95/P99

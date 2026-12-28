@@ -30,7 +30,8 @@ func TestRealGPUHardwareCodecsAndCadence(t *testing.T) {
 			}
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
-			enc, err := startVideoEncode(ctx, ff, plan, CaptureSource{Kind: "test"}, 2_000_000, "360p")
+			src := CaptureSource{Kind: "test"}
+			enc, err := startVideoEncodeWithBackend(ctx, ff, plan, src, 2_000_000, 30, "360p", captureBackendFor(ff, src))
 			if err != nil {
 				t.Fatalf("encodage NVENC %s: %v", codec, err)
 			}

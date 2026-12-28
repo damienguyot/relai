@@ -167,7 +167,7 @@ func TestStopGracefulFallsBackToKillAfterTimeout(t *testing.T) {
 	t.Cleanup(func() { ffmpegQuitTimeout = savedQuit })
 	exe := testHelperExe(t)
 	t.Setenv("RELAI_TEST_HELPER_MODE", "ffmpeg-stall-fallback")
-	cp, err := startChild(context.Background(), exe, []string{"gfxcapture=test"}, true)
+	cp, err := startChild(context.Background(), exe, []string{"gfxcapture=test"})
 	if err != nil {
 		t.Fatal(err)
 	}

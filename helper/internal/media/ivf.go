@@ -47,7 +47,7 @@ func startIVFDecode(ctx context.Context, ffmpeg string) (*childProc, error) {
 		"-f", "ivf", "-i", "pipe:0",
 		"-f", "image2pipe", "-vcodec", "bmp", "-pix_fmt", "bgra", "-flush_packets", "1", "pipe:1",
 	)
-	return startChild(ctx, ffmpeg, args, true)
+	return startChild(ctx, ffmpeg, args)
 }
 
 // readIVFFrames lit un flux IVF (en-tete de 32 octets puis, par image, 12

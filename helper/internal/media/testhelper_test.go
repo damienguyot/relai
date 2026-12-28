@@ -10,6 +10,18 @@ import (
 
 var mediaTestHelperExe string
 
+func TestMain(m *testing.M) {
+	helperExe, cleanup, err := buildMediaTestHelper()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "helper de test media:", err)
+		os.Exit(1)
+	}
+	mediaTestHelperExe = helperExe
+	code := m.Run()
+	cleanup()
+	os.Exit(code)
+}
+
 func testHelperExe(t *testing.T) string {
 	t.Helper()
 	if mediaTestHelperExe == "" {

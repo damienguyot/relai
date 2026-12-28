@@ -125,7 +125,7 @@ func startOpusEncode(ctx context.Context, ffmpeg string, bitrateKbps int) (*chil
 		"-c:a", "libopus", "-b:a", strconv.Itoa(bitrateKbps) + "k", "-application", "lowdelay", "-frame_duration", "20",
 		"-f", "ogg", "pipe:1",
 	}
-	return startChild(ctx, ffmpeg, args, true)
+	return startChild(ctx, ffmpeg, args)
 }
 
 // startOpusDecode lance ffmpeg : Ogg Opus sur stdin -> PCM s16le sur stdout.
@@ -138,7 +138,7 @@ func startOpusDecode(ctx context.Context, ffmpeg string) (*childProc, error) {
 		"-f", "ogg", "-i", "pipe:0",
 		"-f", "s16le", "-ar", "48000", "-ac", "2", "pipe:1",
 	)
-	return startChild(ctx, ffmpeg, args, true)
+	return startChild(ctx, ffmpeg, args)
 }
 
 // pumpAudioEncode copie le PCM relai-audio vers ffmpeg et emet les paquets Opus.

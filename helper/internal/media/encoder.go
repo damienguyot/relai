@@ -109,7 +109,7 @@ func checkHardwareEncoder(ffmpeg, codec, encoder string) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
 	defer cancel()
 	plan := encoderPlan{Codec: codec, Encoder: encoder, Hardware: true}
-	enc, err := startVideoEncode(ctx, ffmpeg, plan, CaptureSource{Kind: "test"}, 800_000, "360p")
+	enc, err := startVideoEncode(ctx, ffmpeg, plan, CaptureSource{Kind: "test"})
 	if err != nil {
 		return false
 	}
@@ -425,9 +425,9 @@ func videoEncodeArgsWithOptions(plan encoderPlan, src CaptureSource, bitrate, fp
 	return args
 }
 
-func startVideoEncode(ctx context.Context, ffmpeg string, plan encoderPlan, src CaptureSource, bitrate int, resolution string) (*childProc, error) {
+func startVideoEncode(ctx context.Context, ffmpeg string, plan encoderPlan, src CaptureSource) (*childProc, error) {
 	backend := captureBackendFor(ffmpeg, src)
-	return startVideoEncodeWithBackend(ctx, ffmpeg, plan, src, bitrate, 30, resolution, backend)
+	return startVideoEncodeWithBackend(ctx, ffmpeg, plan, src, 800_000, 30, "360p", backend)
 }
 
 func startVideoEncodeWithBackend(ctx context.Context, ffmpeg string, plan encoderPlan, src CaptureSource, bitrate, fps int, resolution string, backend captureBackend) (*childProc, error) {
@@ -439,7 +439,7 @@ func startVideoEncodeBackendDebug(ctx context.Context, ffmpeg string, plan encod
 	if len(args) == 0 {
 		return nil, fmt.Errorf("encodeur video inconnu: %s", plan.Encoder)
 	}
-	return startChild(ctx, ffmpeg, args, true)
+	return startChild(ctx, ffmpeg, args)
 }
 
 // readVideoFrames lit les trames produites par ffmpeg pour le codec choisi.

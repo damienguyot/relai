@@ -155,17 +155,15 @@ func findTool(name string) string {
 	return ""
 }
 
-func startChild(ctx context.Context, exe string, args []string, stdinPipe bool) (*childProc, error) {
+func startChild(ctx context.Context, exe string, args []string) (*childProc, error) {
 	cmd := exec.CommandContext(ctx, exe, args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000} // CREATE_NO_WINDOW
 	cp := &childProc{cmd: cmd}
-	if stdinPipe {
-		in, err := cmd.StdinPipe()
-		if err != nil {
-			return nil, err
-		}
-		cp.stdin = in
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		return nil, err
 	}
+	cp.stdin = in
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		return nil, err
@@ -451,7 +449,7 @@ func startH264Decode(ctx context.Context, ffmpeg string) (*childProc, error) {
 		"-f", "h264", "-i", "pipe:0",
 		"-f", "image2pipe", "-vcodec", "bmp", "-pix_fmt", "bgra", "-flush_packets", "1", "pipe:1",
 	)
-	return startChild(ctx, ffmpeg, args, true)
+	return startChild(ctx, ffmpeg, args)
 }
 
 // bmpHeaderMax couvre l'en-tete fichier (14 octets) et un DIB de 2048 octets.

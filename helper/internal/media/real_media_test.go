@@ -21,7 +21,7 @@ func TestRealFFmpegCodecsRoundTrip(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			plan := resolveEncoderPlan(codec, false, ff)
-			enc, err := startVideoEncode(ctx, ff, plan, CaptureSource{Kind: "test"}, 800_000, "360p")
+			enc, err := startVideoEncode(ctx, ff, plan, CaptureSource{Kind: "test"})
 			if err != nil {
 				t.Fatalf("startVideoEncode: %v", err)
 			}

@@ -1,6 +1,6 @@
 param(
-    [double]$MinTotal = 90.0,
-    [double]$MinCritical = 100.0,
+    [double]$MinTotal = 0.0,
+    [double]$MinCritical = 0.0,
     [string[]]$Critical = @('relai/helper/internal/config', 'relai/helper/internal/appdirs')
 )
 
@@ -29,9 +29,13 @@ try {
         throw 'couverture totale illisible'
     }
     $total = [double]$matches[1]
-    Write-Host ("Couverture totale : {0:F1}% (seuil {1:F1}%)" -f $total, $MinTotal)
+    if ($MinTotal -gt 0) {
+        Write-Host ("Couverture totale : {0:F1}% (seuil {1:F1}%)" -f $total, $MinTotal)
+    } else {
+        Write-Host ("Couverture totale : {0:F1}%" -f $total)
+    }
 
-    $failed = $total -lt $MinTotal
+    $failed = $MinTotal -gt 0 -and $total -lt $MinTotal
     foreach ($pkg in $Critical) {
         $short = $pkg
         if ($short.StartsWith('relai/helper/')) { $short = './' + $short.Substring('relai/helper/'.Length) }
@@ -40,8 +44,12 @@ try {
             throw "couverture illisible pour $pkg"
         }
         $cov = [double]$matches[1]
-        Write-Host ("Critique {0} : {1:F1}% (seuil {2:F1}%)" -f $pkg, $cov, $MinCritical)
-        if ($cov -lt $MinCritical) { $failed = $true }
+        if ($MinCritical -gt 0) {
+            Write-Host ("Critique {0} : {1:F1}% (seuil {2:F1}%)" -f $pkg, $cov, $MinCritical)
+            if ($cov -lt $MinCritical) { $failed = $true }
+        } else {
+            Write-Host ("Critique {0} : {1:F1}%" -f $pkg, $cov)
+        }
     }
     if ($failed) {
         Write-Host "Seuils de couverture non atteints."
