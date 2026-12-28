@@ -6,11 +6,15 @@ import (
 )
 
 const (
+	// pluginVersion est la version publiee du plugin Relai (tag vX.Y.Z-tsA.B.C).
+	pluginVersion = "1.1.0"
+	// requiredTS3Version est la version stable supportee du client TS3.
+	requiredTS3Version = "3.6.2"
 	// requiredTS3ClientVersion est la version stable supportee du client TS3.
-	requiredTS3ClientVersion = "3.6.2 [Stable]"
+	requiredTS3ClientVersion = requiredTS3Version + " [Stable]"
 	// stableTS3ClientLibVersion est la chaine exacte renvoyee par
 	// getClientLibVersion pour le client TS3 3.6.2 stable (build 1695203293).
-	stableTS3ClientLibVersion = "3.6.2 [Build: 1695203293]"
+	stableTS3ClientLibVersion = requiredTS3Version + " [Build: 1695203293]"
 )
 
 // ts3ClientVersionProvider est injecte par les tests ; en production il lit

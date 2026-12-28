@@ -65,6 +65,7 @@ const (
 	qtKeyPid                  = "pid"
 	qtKeyPlayStreamStartSound = "playStreamStartSound"
 	qtKeyPlayStreamStopSound  = "playStreamStopSound"
+	qtKeyPluginVersion        = "pluginVersion"
 	qtKeyPublishAccessibility = "publishAccessibility"
 	qtKeyPublishActive        = "publishActive"
 	qtKeyPublishAudio         = "publishAudio"
@@ -90,6 +91,7 @@ const (
 	qtKeySentTotal            = "sentTotal"
 	qtKeyShareAudio           = "shareAudio"
 	qtKeyShareAudioDefault    = "shareAudioDefault"
+	qtKeyShowUpdateAlert      = "showUpdateAlert"
 	qtKeySkipped              = "skipped"
 	qtKeySoundBank            = "soundBank"
 	qtKeySource               = "source"
@@ -101,6 +103,7 @@ const (
 	qtKeyTitle                = "title"
 	qtKeyTlsVersion           = "tlsVersion"
 	qtKeyTop                  = "top"
+	qtKeyUpdateVersion        = "updateVersion"
 	qtKeyVideoCodec           = "videoCodec"
 	qtKeyViewName             = "viewName"
 	qtKeyViewStatus           = "viewStatus"
@@ -139,6 +142,7 @@ type qtOptionsCmd struct {
 	StreamStartSoundFile *string `json:"streamStartSoundFile"`
 	StreamStopSoundFile  *string `json:"streamStopSoundFile"`
 	Language             *string `json:"language"`
+	ShowUpdateAlert      *bool   `json:"showUpdateAlert"`
 }
 
 type qtShareCmd struct {
@@ -211,6 +215,9 @@ type qtState struct {
 	ExcludeTeamSpeak     bool                 `json:"excludeTeamSpeak"`
 	Volume               int                  `json:"volume"`
 	Language             string               `json:"language"`
+	PluginVersion        string               `json:"pluginVersion"`
+	ShowUpdateAlert      bool                 `json:"showUpdateAlert"`
+	UpdateVersion        string               `json:"updateVersion,omitempty"`
 }
 
 type qtUpdateStreamCmd struct {

@@ -22,8 +22,8 @@ func TestLoadMissingReturnsDefaults(t *testing.T) {
 	if cfg.ShareAudio || !cfg.ExcludeTeamSpeak || cfg.Volume != DefaultVolume {
 		t.Fatalf("defaults inattendus: %+v", cfg)
 	}
-	if !cfg.PlayStreamStartSound || !cfg.PlayStreamStopSound {
-		t.Fatalf("sons de stream actifs par defaut attendus: %+v", cfg)
+	if !cfg.PlayStreamStartSound || !cfg.PlayStreamStopSound || !cfg.ShowUpdateAlert {
+		t.Fatalf("sons de stream et alerte de mise a jour actifs par defaut attendus: %+v", cfg)
 	}
 	if cfg.StreamStartSoundFile != "stream-starting.mp3" || cfg.StreamStopSoundFile != "stream-stopped.mp3" {
 		t.Fatalf("sons de stream par defaut inattendus: %+v", cfg)
@@ -160,8 +160,8 @@ func TestLoadAcceptsUTF8BOM(t *testing.T) {
 	if cfg.ExcludeTeamSpeak || cfg.Volume != 70 || cfg.ShareAudio {
 		t.Fatalf("config inattendue: %+v", cfg)
 	}
-	if !cfg.PlayStreamStartSound || !cfg.PlayStreamStopSound {
-		t.Fatalf("ancien config.json doit garder les sons actifs par defaut: %+v", cfg)
+	if !cfg.PlayStreamStartSound || !cfg.PlayStreamStopSound || !cfg.ShowUpdateAlert {
+		t.Fatalf("ancien config.json doit garder les options par defaut actives: %+v", cfg)
 	}
 }
 

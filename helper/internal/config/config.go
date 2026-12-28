@@ -65,6 +65,7 @@ type Config struct {
 	PlayStreamStopSound  bool        `json:"playStreamStopSound"`
 	StreamStartSoundFile string      `json:"streamStartSoundFile"`
 	StreamStopSoundFile  string      `json:"streamStopSoundFile"`
+	ShowUpdateAlert      bool        `json:"showUpdateAlert"`
 	ICEServers           []ICEServer `json:"iceServers,omitempty"`
 	LastStream           *LastStream `json:"lastStream,omitempty"`
 }
@@ -100,6 +101,7 @@ func Default() Config {
 		PlayStreamStopSound:  true,
 		StreamStartSoundFile: DefaultStreamStartSound,
 		StreamStopSoundFile:  DefaultStreamStopSound,
+		ShowUpdateAlert:      true,
 		ICEServers:           DefaultICEServers(),
 	}
 }

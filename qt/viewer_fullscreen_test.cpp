@@ -6,6 +6,7 @@
 #include "i18n.h"
 #include "qt_shared.h"
 #include "stream_page.h"
+#include "stream_tab_label.h"
 #include "theme.h"
 #include "widgets.h"
 
@@ -80,7 +81,7 @@ bool qtDebugMarker(const QString&) {
 bool runShareDialog(QWidget*, const QJsonObject&, const QJsonObject&, QJsonObject*) {
     return false;
 }
-bool runOptionsDialog(QWidget*, const QJsonObject&, bool*, bool*, bool*, bool*, QString*, QString*, QString*) {
+bool runOptionsDialog(QWidget*, const QJsonObject&, bool*, bool*, bool*, bool*, QString*, QString*, QString*, bool*) {
     return false;
 }
 
@@ -103,6 +104,21 @@ void check(bool cond, const char* label) {
 int main(int argc, char** argv) {
     qputenv("QT_QPA_PLATFORM", "offscreen");
     QApplication app(argc, argv);
+    i18n::setPreference(QStringLiteral("fr"));
+    check(streamTabLabel(QStringLiteral("1.1.0"), QString(), true) == QStringLiteral("Stream (Relai v1.1.0)"),
+          "onglet Stream avec version Relai");
+    check(streamTabLabel(QStringLiteral("1.1.0"), QStringLiteral("1.2.0"), true) ==
+              QStringLiteral("Stream (Relai v1.1.0 - Mise à jour disponible sur GitHub (v1.2.0))"),
+          "onglet Stream avec alerte de mise a jour");
+    check(streamTabLabel(QStringLiteral("1.1.0"), QStringLiteral("1.2.0"), false) ==
+              QStringLiteral("Stream (Relai v1.1.0)"),
+          "alerte masquee quand l'option est desactivee");
+    check(streamTabLabel(QString(), QStringLiteral("1.2.0"), true) == QStringLiteral("Stream"),
+          "onglet Stream sans version");
+    i18n::setPreference(QStringLiteral("en"));
+    check(streamTabLabel(QStringLiteral("1.1.0"), QStringLiteral("1.2.0"), true) ==
+              QStringLiteral("Stream (Relai v1.1.0 - Update available on GitHub (v1.2.0))"),
+          "alerte de mise a jour traduite en anglais");
     i18n::setPreference(QStringLiteral("fr"));
 
     QTemporaryDir testDataDir;

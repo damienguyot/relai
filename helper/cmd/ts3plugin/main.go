@@ -224,6 +224,9 @@ func goTs3Init() C.int {
 	if qtIsActive() {
 		router.attachUI(&qtHost{router: router})
 		pushQtState()
+		if startupUpdateCheckEligible() {
+			router.startStartupUpdateCheck()
+		}
 	} else if logger != nil {
 		logger.Warn("interface Qt non chargee : aucun panneau")
 	}
@@ -349,16 +352,12 @@ func goTs3OnMenu(id C.int) {
 	switch int(id) {
 	case 1:
 		if qtIsActive() {
-			callQtNoArg("relaiqt_show_stream")
-		}
-	case 2:
-		if qtIsActive() {
-			callQtNoArg("relaiqt_show_info")
-		}
-	case 3:
-		if qtIsActive() {
 			openQtOptions()
 		}
+	case 2:
+		openGitHubRepoFunc()
+	case 3:
+		manualUpdateCheckFn()
 	case 4:
 		if devModeEnabled(appDataDir) {
 			triggerQtReloadFn()

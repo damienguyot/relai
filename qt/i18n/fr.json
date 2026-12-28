@@ -174,7 +174,9 @@
     "par seconde": "par seconde",
     "trames/s": "trames/s",
     "±": "±",
-    "Écrans": "Écrans"
+    "Écrans": "Écrans",
+    "Afficher l'alerte de nouvelle mise à jour": "Afficher l'alerte de nouvelle mise à jour",
+    "Mise à jour disponible sur GitHub": "Mise à jour disponible sur GitHub"
   },
   "name": "Français"
 }

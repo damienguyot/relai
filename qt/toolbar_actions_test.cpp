@@ -43,7 +43,7 @@ bool runShareDialog(QWidget*, const QJsonObject&, const QJsonObject&, QJsonObjec
 }
 bool runOptionsDialog(QWidget*, const QJsonObject&, bool* outShareAudio, bool* outExclude,
                       bool* outPlayStreamStartSound, bool* outPlayStreamStopSound, QString* outStreamStartSoundFile,
-                      QString* outStreamStopSoundFile, QString* outLanguage) {
+                      QString* outStreamStopSoundFile, QString* outLanguage, bool* outShowUpdateAlert) {
     if (!g_optionsAccept)
         return false;
     *outShareAudio = true;
@@ -53,6 +53,7 @@ bool runOptionsDialog(QWidget*, const QJsonObject&, bool* outShareAudio, bool* o
     *outStreamStartSoundFile = QStringLiteral("start.mp3");
     *outStreamStopSoundFile = QStringLiteral("stop.mp3");
     *outLanguage = g_optionsLanguage;
+    *outShowUpdateAlert = true;
     return true;
 }
 
@@ -158,7 +159,8 @@ int main(int argc, char** argv) {
               g_payloads.last().value(QStringLiteral("playStreamStopSound")).toBool() &&
               g_payloads.last().value(QStringLiteral("streamStartSoundFile")).toString() ==
                   QStringLiteral("start.mp3") &&
-              g_payloads.last().value(QStringLiteral("language")).toString() == QStringLiteral("en"),
+              g_payloads.last().value(QStringLiteral("language")).toString() == QStringLiteral("en") &&
+              g_payloads.last().value(QStringLiteral("showUpdateAlert")).toBool(),
           "Reglages envoie set_options avec les valeurs du dialogue");
     check(i18n::preference() == QStringLiteral("en"), "Reglages applique la langue choisie");
 

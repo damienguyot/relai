@@ -26,8 +26,9 @@ bool runOptionsFlow(QWidget* parent, const QJsonObject& state) {
     QString startSoundFile = state.value(QLatin1String(qt_contract::kStreamStartSoundFile)).toString();
     QString stopSoundFile = state.value(QLatin1String(qt_contract::kStreamStopSoundFile)).toString();
     QString language = state.value(QLatin1String(qt_contract::kLanguage)).toString(QStringLiteral("auto"));
+    bool showUpdateAlert = state.value(QLatin1String(qt_contract::kShowUpdateAlert)).toBool(true);
     if (!runOptionsDialog(parent, state, &shareAudio, &exclude, &playStartSound, &playStopSound, &startSoundFile,
-                          &stopSoundFile, &language))
+                          &stopSoundFile, &language, &showUpdateAlert))
         return false;
     i18n::setPreference(language);
     qtCommand(QLatin1String(qt_contract::kCmdSetOptions),
@@ -39,6 +40,7 @@ bool runOptionsFlow(QWidget* parent, const QJsonObject& state) {
                   {QLatin1String(qt_contract::kStreamStartSoundFile), startSoundFile},
                   {QLatin1String(qt_contract::kStreamStopSoundFile), stopSoundFile},
                   {QLatin1String(qt_contract::kLanguage), language},
+                  {QLatin1String(qt_contract::kShowUpdateAlert), showUpdateAlert},
               });
     return true;
 }

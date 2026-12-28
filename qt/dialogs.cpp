@@ -561,13 +561,13 @@ bool runShareDialog(QWidget* parent, const QJsonObject& state, const QJsonObject
 
 bool runOptionsDialog(QWidget* parent, const QJsonObject& state, bool* outShareAudio, bool* outExclude,
                       bool* outPlayStreamStartSound, bool* outPlayStreamStopSound, QString* outStreamStartSoundFile,
-                      QString* outStreamStopSoundFile, QString* outLanguage) {
+                      QString* outStreamStopSoundFile, QString* outLanguage, bool* outShowUpdateAlert) {
     if (state.contains(QLatin1String(qt_contract::kLanguage)))
         i18n::setPreference(state.value(QLatin1String(qt_contract::kLanguage)).toString(QStringLiteral("auto")));
     QDialog dlg(parent);
     dlg.setWindowTitle(trText("Relai - reglages"));
     dlg.setModal(true);
-    dlg.resize(620, 390);
+    dlg.resize(620, 430);
 
     auto* root = new QVBoxLayout(&dlg);
     root->setContentsMargins(18, 16, 18, 16);
@@ -602,6 +602,9 @@ bool runOptionsDialog(QWidget* parent, const QJsonObject& state, bool* outShareA
     auto* stopSoundChk = new QCheckBox(trText("Jouer un son quand quelqu'un arrête un stream"), &dlg);
     stopSoundChk->setObjectName(QStringLiteral("relaiPlayStreamStopSound"));
     stopSoundChk->setChecked(state.value(QLatin1String(qt_contract::kPlayStreamStopSound)).toBool(true));
+    auto* updateAlertChk = new QCheckBox(trText("Afficher l'alerte de nouvelle mise à jour"), &dlg);
+    updateAlertChk->setObjectName(QStringLiteral("relaiShowUpdateAlert"));
+    updateAlertChk->setChecked(state.value(QLatin1String(qt_contract::kShowUpdateAlert)).toBool(true));
 
     auto addSoundFileRow = [&](const QString& labelText, const QString& objectName, const QString& initial,
                                const QString& dialogTitle, const QString& placeholder) {
@@ -650,6 +653,8 @@ bool runOptionsDialog(QWidget* parent, const QJsonObject& state, bool* outShareA
         addSoundFileRow(trText("Son joué à l'arrêt d'un stream"), QStringLiteral("relaiStopSoundFile"),
                         state.value(QLatin1String(qt_contract::kStreamStopSoundFile)).toString(),
                         trText("Choisir le son d'arrêt d'un stream"), trText("Son intégré (stream-stopped.mp3)"));
+    root->addSpacing(6);
+    root->addWidget(updateAlertChk);
     root->addStretch(1);
 
     auto* btnRow = new QHBoxLayout();
@@ -678,6 +683,8 @@ bool runOptionsDialog(QWidget* parent, const QJsonObject& state, bool* outShareA
             *outStreamStopSoundFile = stopFileCombo->currentText().trimmed();
         if (outLanguage)
             *outLanguage = languageCombo->currentData().toString();
+        if (outShowUpdateAlert)
+            *outShowUpdateAlert = updateAlertChk->isChecked();
         saved = true;
         dlg.accept();
     });

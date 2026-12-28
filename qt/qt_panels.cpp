@@ -4,6 +4,7 @@
 
 #include <QApplication>
 #include <QBoxLayout>
+#include <QColor>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QJsonObject>
@@ -20,6 +21,7 @@
 #include "qt_diagnostics.h"
 #include "qt_shared.h"
 #include "stream_page.h"
+#include "stream_tab_label.h"
 #include "theme.h"
 #include "toolbar_actions.h"
 
@@ -82,6 +84,16 @@ QWidget* findInfoFrame(QWidget* serverView) {
             return w;
     }
     return nullptr;
+}
+
+void applyStreamTabLabel(QTabBar* tabs, const QJsonObject& state) {
+    if (!tabs || tabs->count() < 2)
+        return;
+    const QString version = state.value(QLatin1String(qt_contract::kPluginVersion)).toString();
+    const QString latest = state.value(QLatin1String(qt_contract::kUpdateVersion)).toString();
+    const bool showAlert = state.value(QLatin1String(qt_contract::kShowUpdateAlert)).toBool(true);
+    tabs->setTabText(1, streamTabLabel(version, latest, showAlert));
+    tabs->setTabTextColor(1, showAlert && !latest.isEmpty() ? QColor(240, 190, 0) : QColor());
 }
 
 bool injectServerView(QWidget* serverView) {
@@ -159,6 +171,7 @@ bool injectServerView(QWidget* serverView) {
 
     tabs->addTab(makeTabIcon("info", theme), trText("Informations"));
     tabs->addTab(makeTabIcon("stream", theme), trText("Stream"));
+    applyStreamTabLabel(tabs, s_hasState ? s_state : QJsonObject());
     QObject::connect(tabs, &QTabBar::currentChanged, stack, [stack](int idx) {
         if (idx >= 0 && idx < stack->count())
             stack->setCurrentIndex(idx);
@@ -285,6 +298,8 @@ void qtApplyStateToPanels(const QJsonObject& state) {
     s_hasState = true;
     qtToolbarSetState(state);
     for (const Injection& inj : s_injections) {
+        if (inj.tabs)
+            applyStreamTabLabel(inj.tabs, state);
         if (inj.streamPage)
             updateStreamPage(inj.streamPage, state);
         if (inj.contextMenu)

@@ -69,6 +69,7 @@ inline constexpr char kPending[] = "pending";
 inline constexpr char kPid[] = "pid";
 inline constexpr char kPlayStreamStartSound[] = "playStreamStartSound";
 inline constexpr char kPlayStreamStopSound[] = "playStreamStopSound";
+inline constexpr char kPluginVersion[] = "pluginVersion";
 inline constexpr char kPublishAccessibility[] = "publishAccessibility";
 inline constexpr char kPublishActive[] = "publishActive";
 inline constexpr char kPublishAudio[] = "publishAudio";
@@ -94,6 +95,7 @@ inline constexpr char kSentBytesTotal[] = "sentBytesTotal";
 inline constexpr char kSentTotal[] = "sentTotal";
 inline constexpr char kShareAudio[] = "shareAudio";
 inline constexpr char kShareAudioDefault[] = "shareAudioDefault";
+inline constexpr char kShowUpdateAlert[] = "showUpdateAlert";
 inline constexpr char kSkipped[] = "skipped";
 inline constexpr char kSoundBank[] = "soundBank";
 inline constexpr char kSource[] = "source";
@@ -105,6 +107,7 @@ inline constexpr char kT[] = "t";
 inline constexpr char kTitle[] = "title";
 inline constexpr char kTlsVersion[] = "tlsVersion";
 inline constexpr char kTop[] = "top";
+inline constexpr char kUpdateVersion[] = "updateVersion";
 inline constexpr char kVideoCodec[] = "videoCodec";
 inline constexpr char kViewName[] = "viewName";
 inline constexpr char kViewStatus[] = "viewStatus";
@@ -176,6 +179,7 @@ struct OptionsPayload {
     QString streamStartSoundFile;
     QString streamStopSoundFile;
     QString language;
+    bool showUpdateAlert = false;
 };
 
 struct PublishAudioApp {
@@ -298,6 +302,9 @@ struct State {
     bool excludeTeamSpeak = false;
     int volume = 0;
     QString language;
+    QString pluginVersion;
+    bool showUpdateAlert = false;
+    QString updateVersion;
 };
 
 struct UpdateStreamPayload {
@@ -383,6 +390,7 @@ inline OptionsPayload parseOptionsPayload(const QJsonObject& o) {
     out.streamStartSoundFile = o.value(QLatin1String(kStreamStartSoundFile)).toString();
     out.streamStopSoundFile = o.value(QLatin1String(kStreamStopSoundFile)).toString();
     out.language = o.value(QLatin1String(kLanguage)).toString();
+    out.showUpdateAlert = o.value(QLatin1String(kShowUpdateAlert)).toBool();
     return out;
 }
 
@@ -548,6 +556,9 @@ inline State parseState(const QJsonObject& o) {
     out.excludeTeamSpeak = o.value(QLatin1String(kExcludeTeamSpeak)).toBool();
     out.volume = o.value(QLatin1String(kVolume)).toInt();
     out.language = o.value(QLatin1String(kLanguage)).toString();
+    out.pluginVersion = o.value(QLatin1String(kPluginVersion)).toString();
+    out.showUpdateAlert = o.value(QLatin1String(kShowUpdateAlert)).toBool();
+    out.updateVersion = o.value(QLatin1String(kUpdateVersion)).toString();
     return out;
 }
 
@@ -614,6 +625,7 @@ inline QJsonObject toJson(const OptionsPayload& p) {
     obj.insert(QLatin1String(kStreamStartSoundFile), p.streamStartSoundFile);
     obj.insert(QLatin1String(kStreamStopSoundFile), p.streamStopSoundFile);
     obj.insert(QLatin1String(kLanguage), p.language);
+    obj.insert(QLatin1String(kShowUpdateAlert), p.showUpdateAlert);
     return obj;
 }
 

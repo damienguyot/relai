@@ -32,6 +32,8 @@ func TestStateFromSnapshotAlwaysEmitsArrays(t *testing.T) {
 		`"excludeTeamSpeak":false`,
 		`"playStreamStartSound":false`,
 		`"playStreamStopSound":false`,
+		`"pluginVersion":"1.1.0"`,
+		`"showUpdateAlert":false`,
 	} {
 		if !strings.Contains(js, want) {
 			t.Errorf("json etat sans %q: %s", want, js)
@@ -200,6 +202,21 @@ func TestQtCommandVolumeAndOptionsUseRouterOwner(t *testing.T) {
 	}
 	if prefs = router.preferences(); prefs.Language != "fr" {
 		t.Fatalf("langue perdue sur payload partiel: %+v", prefs)
+	}
+	if !router.preferences().ShowUpdateAlert {
+		t.Fatalf("alerte de mise a jour active par defaut: %+v", router.preferences())
+	}
+	if got := qtCommand("set_options", `{"shareAudio":true,"excludeTeamSpeak":false,"showUpdateAlert":false}`); got != "{}" {
+		t.Fatalf("set_options alerte reponse = %q", got)
+	}
+	if router.preferences().ShowUpdateAlert {
+		t.Fatalf("alerte de mise a jour non desactivee: %+v", router.preferences())
+	}
+	if got := qtCommand("set_options", `{"shareAudio":true,"excludeTeamSpeak":false}`); got != "{}" {
+		t.Fatalf("set_options partiel alerte reponse = %q", got)
+	}
+	if router.preferences().ShowUpdateAlert {
+		t.Fatalf("alerte reactivee sur payload partiel: %+v", router.preferences())
 	}
 	// JSON invalide : la commande est ignoree sans modifier l'etat.
 	_ = qtCommand("set_volume", `{not json`)

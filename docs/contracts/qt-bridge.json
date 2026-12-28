@@ -78,7 +78,10 @@
         { "json": "shareAudioDefault", "go": "ShareAudioDefault", "type": "bool" },
         { "json": "excludeTeamSpeak", "go": "ExcludeTeamSpeak", "type": "bool" },
         { "json": "volume", "go": "Volume", "type": "int" },
-        { "json": "language", "go": "Language", "type": "string" }
+        { "json": "language", "go": "Language", "type": "string" },
+        { "json": "pluginVersion", "go": "PluginVersion", "type": "string" },
+        { "json": "showUpdateAlert", "go": "ShowUpdateAlert", "type": "bool" },
+        { "json": "updateVersion", "go": "UpdateVersion", "type": "string", "omitempty": true }
       ]
     },
     "streamItem": {
@@ -209,7 +212,8 @@
         { "json": "playStreamStopSound", "go": "PlayStreamStopSound", "type": "bool", "goPointer": true },
         { "json": "streamStartSoundFile", "go": "StreamStartSoundFile", "type": "string", "goPointer": true },
         { "json": "streamStopSoundFile", "go": "StreamStopSoundFile", "type": "string", "goPointer": true },
-        { "json": "language", "go": "Language", "type": "string", "goPointer": true }
+        { "json": "language", "go": "Language", "type": "string", "goPointer": true },
+        { "json": "showUpdateAlert", "go": "ShowUpdateAlert", "type": "bool", "goPointer": true }
       ]
     },
     "share": {

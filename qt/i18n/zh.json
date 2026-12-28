@@ -174,7 +174,9 @@
     "par seconde": "每秒",
     "trames/s": "帧/秒",
     "±": "±",
-    "Écrans": "屏幕"
+    "Écrans": "屏幕",
+    "Afficher l'alerte de nouvelle mise à jour": "显示新版本更新提醒",
+    "Mise à jour disponible sur GitHub": "GitHub 上有可用更新"
   },
   "name": "简体中文"
 }

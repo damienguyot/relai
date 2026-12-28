@@ -30,6 +30,7 @@ type hostRouter struct {
 	tabName  string
 	prefs    config.Config
 	debug    bool
+	updates  updateState
 }
 
 func newHostRouter(dataDir string) *hostRouter {
@@ -171,6 +172,7 @@ func (r *hostRouter) setActiveTab(state int, name string, session uintptr) {
 }
 
 func (r *hostRouter) closeAll() {
+	r.updates.shutdown()
 	r.mu.Lock()
 	list := make([]*pluginSession, 0, len(r.sessions))
 	for _, s := range r.sessions {
@@ -332,11 +334,15 @@ func (r *hostRouter) updatePreferences(change func(*config.Config)) {
 	prefs := r.prefs
 	change(&prefs)
 	prefs.Normalize()
+	alertDisabled := r.prefs.ShowUpdateAlert && !prefs.ShowUpdateAlert
 	r.prefs = prefs
 	apps := r.appsLocked()
 	u := r.ui
 	err := config.Save(r.dataDir, prefs)
 	r.mu.Unlock()
+	if alertDisabled {
+		r.updates.disable()
+	}
 	if err != nil && r.logger != nil {
 		r.logger.Warn("sauvegarde config.json", "err", err)
 	}
@@ -353,7 +359,7 @@ func (r *hostRouter) setOptions(shareAudio, excludeTS bool) {
 }
 
 func (r *hostRouter) setOptionsWithSound(shareAudio, excludeTS bool, playStart, playStop *bool,
-	startFile, stopFile, language *string) {
+	startFile, stopFile, language *string, showUpdateAlert ...*bool) {
 	r.updatePreferences(func(p *config.Config) {
 		p.ShareAudio = shareAudio
 		p.ExcludeTeamSpeak = excludeTS
@@ -371,6 +377,9 @@ func (r *hostRouter) setOptionsWithSound(shareAudio, excludeTS bool, playStart, 
 		}
 		if language != nil {
 			p.Language = *language
+		}
+		if len(showUpdateAlert) > 0 && showUpdateAlert[0] != nil {
+			p.ShowUpdateAlert = *showUpdateAlert[0]
 		}
 	})
 }

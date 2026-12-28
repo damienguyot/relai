@@ -174,7 +174,9 @@
     "par seconde": "в секунду",
     "trames/s": "кадров/с",
     "±": "±",
-    "Écrans": "Экраны"
+    "Écrans": "Экраны",
+    "Afficher l'alerte de nouvelle mise à jour": "Показывать уведомление о новом обновлении",
+    "Mise à jour disponible sur GitHub": "Доступно обновление на GitHub"
   },
   "name": "Русский"
 }

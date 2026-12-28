@@ -813,9 +813,15 @@ func TestCoverMainMenuAndDevMode(t *testing.T) {
 		t.Fatalf("dev mode avec marqueur = %d", got)
 	}
 	savedTrigger, savedStart := triggerQtReloadFn, startFullUpdateFn
-	t.Cleanup(func() { triggerQtReloadFn, startFullUpdateFn = savedTrigger, savedStart })
+	savedOpenRepo, savedManual := openGitHubRepoFunc, manualUpdateCheckFn
+	t.Cleanup(func() {
+		triggerQtReloadFn, startFullUpdateFn = savedTrigger, savedStart
+		openGitHubRepoFunc, manualUpdateCheckFn = savedOpenRepo, savedManual
+	})
 	triggered := 0
 	started := make(chan struct{}, 1)
+	repoOpened := 0
+	manualChecked := 0
 	triggerQtReloadFn = func() { triggered++ }
 	startFullUpdateFn = func() {
 		select {
@@ -823,6 +829,8 @@ func TestCoverMainMenuAndDevMode(t *testing.T) {
 		default:
 		}
 	}
+	openGitHubRepoFunc = func() { repoOpened++ }
+	manualUpdateCheckFn = func() { manualChecked++ }
 	setQtActive(false)
 	if !devBuildEnabled {
 		if err := os.Remove(filepath.Join(appDataDir, "dev_dir")); err != nil {
@@ -836,6 +844,7 @@ func TestCoverMainMenuAndDevMode(t *testing.T) {
 		goTs3OnMenu(5)
 		goTs3OnMenu(6)
 	}
+	repoOpened, manualChecked = 0, 0
 	f := newFakeQtEnv(t)
 	qtMu.Lock()
 	qtProcs = f.procs
@@ -846,9 +855,8 @@ func TestCoverMainMenuAndDevMode(t *testing.T) {
 	goTs3OnMenu(1)
 	goTs3OnMenu(2)
 	goTs3OnMenu(3)
-	if f.calls["relaiqt_show_stream"] == 0 || f.calls["relaiqt_show_info"] == 0 ||
-		f.calls["relaiqt_open_options"] == 0 {
-		t.Fatalf("appels menu Qt = %v", f.calls)
+	if f.calls["relaiqt_open_options"] == 0 || repoOpened != 1 || manualChecked != 1 {
+		t.Fatalf("menu: options=%v repo=%d check=%d", f.calls, repoOpened, manualChecked)
 	}
 	if err := os.WriteFile(filepath.Join(appDataDir, "dev_dir"), []byte("x"), 0o600); err != nil {
 		t.Fatal(err)

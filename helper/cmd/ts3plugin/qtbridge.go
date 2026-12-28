@@ -26,7 +26,7 @@ type qtHost struct {
 func (q *qtHost) Notify()      { pushQtState() }
 func (q *qtHost) NotifyFrame() { pushQtFrame() }
 
-func stateFromSnapshot(s native.Snapshot, prefs config.Config) qtState {
+func stateFromSnapshot(s native.Snapshot, prefs config.Config, updateVersion ...string) qtState {
 	streams := s.Streams
 	if streams == nil {
 		streams = []native.StreamItem{}
@@ -38,6 +38,10 @@ func stateFromSnapshot(s native.Snapshot, prefs config.Config) qtState {
 	viewers := s.PublishViewers
 	if viewers == nil {
 		viewers = []string{}
+	}
+	latest := ""
+	if len(updateVersion) > 0 && prefs.ShowUpdateAlert {
+		latest = updateVersion[0]
 	}
 	return qtState{
 		Connected:            s.Connected,
@@ -72,6 +76,9 @@ func stateFromSnapshot(s native.Snapshot, prefs config.Config) qtState {
 		PlayStreamStopSound:  prefs.PlayStreamStopSound,
 		StreamStartSoundFile: prefs.StreamStartSoundFile,
 		StreamStopSoundFile:  prefs.StreamStopSoundFile,
+		PluginVersion:        pluginVersion,
+		ShowUpdateAlert:      prefs.ShowUpdateAlert,
+		UpdateVersion:        latest,
 	}
 }
 
@@ -80,7 +87,7 @@ func pushQtState() {
 		return
 	}
 	snap := router.Snapshot()
-	st := stateFromSnapshot(snap, router.preferences())
+	st := stateFromSnapshot(snap, router.preferences(), router.updateVersionForState())
 	st.SoundBank = streamSoundBankNames()
 	b, err := json.Marshal(st)
 	if err != nil {
@@ -231,7 +238,7 @@ func qtCommand(cmd, payload string) string {
 		var c qtOptionsCmd
 		if json.Unmarshal([]byte(payload), &c) == nil {
 			router.setOptionsWithSound(c.ShareAudio, c.ExcludeTeamSpeak, c.PlayStreamStartSound, c.PlayStreamStopSound,
-				c.StreamStartSoundFile, c.StreamStopSoundFile, c.Language)
+				c.StreamStartSoundFile, c.StreamStopSoundFile, c.Language, c.ShowUpdateAlert)
 		}
 	case qtCmdShare:
 		var c qtShareCmd
@@ -314,6 +321,7 @@ func openQtOptions() {
 		qtKeyStreamStopSoundFile:  prefs.StreamStopSoundFile,
 		qtKeyLanguage:             config.NormalizeLanguage(prefs.Language),
 		qtKeySoundBank:            streamSoundBankNames(),
+		qtKeyShowUpdateAlert:      prefs.ShowUpdateAlert,
 	})
 	callQtJSONString("relaiqt_open_options", string(b))
 }

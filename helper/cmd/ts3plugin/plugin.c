@@ -565,10 +565,10 @@ __declspec(dllexport) void relaiqt_free(char* ptr) {
 // ---------- Exports plugin TeamSpeak 3 ----------
 
 __declspec(dllexport) const char* ts3plugin_name(void) {
-    return "Relai";
+    return "Relai v1.1.0";
 }
 __declspec(dllexport) const char* ts3plugin_version(void) {
-    return "1.0.0";
+    return "1.1.0";
 }
 __declspec(dllexport) int ts3plugin_apiVersion(void) {
     return 26;
@@ -607,11 +607,11 @@ __declspec(dllexport) void ts3plugin_shutdown(void) {
 __declspec(dllexport) void ts3plugin_initMenus(struct PluginMenuItem*** menuItems, char** menuIcon) {
     *menuIcon = NULL;
     const char* texts[5] = {
-        "Relai : ouvrir la regie",
-        "Relai : masquer la regie",
-        "Relai : reglages...",
-        "Relai : recharger l'interface Qt",
-        "Relai : mettre a jour et redemarrer TS3",
+        "Réglages...",
+        "Ouvrir le repo GitHub",
+        "Vérifier les mises à jour",
+        "Recharger l'interface Qt",
+        "Mettre à jour et redémarrer TS3",
     };
     int count = goTs3IsDevMode() ? 5 : 3;
     struct PluginMenuItem** items = (struct PluginMenuItem**)malloc(sizeof(struct PluginMenuItem*) * (count + 1));

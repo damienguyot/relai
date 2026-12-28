@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(relai VERSION 1.0 LANGUAGES C CXX)
+project(relai VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -69,6 +69,7 @@ set(RELAI_QT_SOURCES
     qt/source_tiles.cpp
     qt/context_menu.cpp
     qt/stream_actions.cpp
+    qt/stream_tab_label.cpp
     qt/toolbar_actions.cpp
     qt/frame_renderer.cpp)
 add_library(relai-qt SHARED ${RELAI_QT_SOURCES})
@@ -180,7 +181,7 @@ if(RELAI_BUILD_TESTS)
         qt/dialogs.cpp qt/source_preview.cpp qt/source_tiles.cpp qt/i18n.cpp qt/i18n.qrc qt/dialog_hw_test.cpp)
     relai_add_qt_test(viewer-test viewer_fullscreen_test "${CMAKE_CURRENT_SOURCE_DIR}/qt/build/viewer_test"
         qt/stream_page.cpp qt/stream_settings.cpp qt/stream_debug.cpp qt/stream_stats.cpp qt/stream_fullscreen.cpp qt/viewer_menu.cpp
-        qt/video_info.cpp qt/stream_actions.cpp qt/widgets.cpp qt/theme.cpp qt/frame_renderer.cpp qt/i18n.cpp qt/i18n.qrc qt/viewer_fullscreen_test.cpp)
+        qt/video_info.cpp qt/stream_actions.cpp qt/stream_tab_label.cpp qt/widgets.cpp qt/theme.cpp qt/frame_renderer.cpp qt/i18n.cpp qt/i18n.qrc qt/viewer_fullscreen_test.cpp)
     relai_add_qt_test(context-test context_menu_test "${CMAKE_CURRENT_SOURCE_DIR}/qt/build/context_test"
         qt/context_menu.cpp qt/live_tree.cpp qt/i18n.cpp qt/i18n.qrc qt/context_menu_test.cpp)
     relai_add_qt_test(i18n-test i18n_test "${CMAKE_CURRENT_SOURCE_DIR}/qt/build/i18n_test"

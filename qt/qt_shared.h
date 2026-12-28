@@ -24,7 +24,7 @@ void qtCloseStreamTab(const QString& id);
 bool runShareDialog(QWidget* parent, const QJsonObject& state, const QJsonObject& sources, QJsonObject* outPayload);
 bool runOptionsDialog(QWidget* parent, const QJsonObject& state, bool* outShareAudio, bool* outExclude,
                       bool* outPlayStreamStartSound, bool* outPlayStreamStopSound, QString* outStreamStartSoundFile,
-                      QString* outStreamStopSoundFile, QString* outLanguage);
+                      QString* outStreamStopSoundFile, QString* outLanguage, bool* outShowUpdateAlert);
 
 class StreamPageUi;
 

@@ -428,6 +428,7 @@ int main(int argc, char** argv) {
     QString optStartFile = QStringLiteral("C:/ancien/start.mp3");
     QString optStopFile = QStringLiteral("C:/ancien/stop.mp3");
     QString optLanguage = QStringLiteral("auto");
+    bool optShowUpdateAlert = false;
     const QJsonObject optState{
         {QStringLiteral("language"), QStringLiteral("fr")},
         {QStringLiteral("shareAudioDefault"), true},
@@ -436,6 +437,7 @@ int main(int argc, char** argv) {
         {QStringLiteral("playStreamStopSound"), true},
         {QStringLiteral("streamStartSoundFile"), optStartFile},
         {QStringLiteral("streamStopSoundFile"), optStopFile},
+        {QStringLiteral("showUpdateAlert"), true},
         {QStringLiteral("soundBank"),
          QJsonArray{QStringLiteral("stream-starting.mp3"), QStringLiteral("stream-starting2.mp3"),
                     QStringLiteral("stream-stopped.mp3")}},
@@ -480,15 +482,20 @@ int main(int argc, char** argv) {
         }
         auto* startChk = dlg->findChild<QCheckBox*>(QStringLiteral("relaiPlayStreamStartSound"));
         auto* stopChk = dlg->findChild<QCheckBox*>(QStringLiteral("relaiPlayStreamStopSound"));
-        check(startChk && stopChk, "toggles sons stream presents dans les reglages");
-        if (startChk && stopChk) {
+        auto* updateAlertChk = dlg->findChild<QCheckBox*>(QStringLiteral("relaiShowUpdateAlert"));
+        check(startChk && stopChk && updateAlertChk, "toggles sons stream et alerte mise a jour presents");
+        if (startChk && stopChk && updateAlertChk) {
             check(startChk->text() == QStringLiteral("Jouer un son quand quelqu'un démarre un stream"),
                   "libelle toggle son demarrage");
             check(stopChk->text() == QStringLiteral("Jouer un son quand quelqu'un arrête un stream"),
                   "libelle toggle son arret");
-            check(!startChk->isChecked() && stopChk->isChecked(), "toggles initialises depuis l'etat");
+            check(updateAlertChk->text() == QStringLiteral("Afficher l'alerte de nouvelle mise à jour"),
+                  "libelle toggle alerte mise a jour");
+            check(!startChk->isChecked() && stopChk->isChecked() && updateAlertChk->isChecked(),
+                  "toggles initialises depuis l'etat");
             startChk->setChecked(true);
             stopChk->setChecked(false);
+            updateAlertChk->setChecked(false);
         }
         auto* startEdit = dlg->findChild<QLineEdit*>(QStringLiteral("relaiStartSoundFile"));
         auto* stopEdit = dlg->findChild<QLineEdit*>(QStringLiteral("relaiStopSoundFile"));
@@ -522,14 +529,16 @@ int main(int argc, char** argv) {
         if (saveBtn)
             saveBtn->click();
     });
-    const bool savedOptions = runOptionsDialog(nullptr, optState, &optShareAudio, &optExclude, &optPlayStart,
-                                               &optPlayStop, &optStartFile, &optStopFile, &optLanguage);
+    const bool savedOptions =
+        runOptionsDialog(nullptr, optState, &optShareAudio, &optExclude, &optPlayStart, &optPlayStop, &optStartFile,
+                         &optStopFile, &optLanguage, &optShowUpdateAlert);
     check(savedOptions && optShareAudio && !optExclude && optPlayStart && !optPlayStop,
           "toggles sons stream renvoyes par Enregistrer");
     check(optStartFile == QStringLiteral("C:/nouveau/start.mp3") &&
               optStopFile == QStringLiteral("C:/nouveau/stop.mp3"),
           "chemins sons renvoyes par Enregistrer");
     check(optLanguage == QStringLiteral("en"), "langue choisie renvoyee par Enregistrer");
+    check(!optShowUpdateAlert, "toggle alerte mise a jour renvoye par Enregistrer");
     std::printf("RESULT accepted=%d failures=%d\n", (accepted && acceptedRestore && savedOptions) ? 1 : 0, failures);
     return failures ? 1 : 0;
 }

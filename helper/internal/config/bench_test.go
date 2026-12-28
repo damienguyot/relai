@@ -50,11 +50,11 @@ func TestStartupConfigJSONShape(t *testing.T) {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		t.Fatal(err)
 	}
-	if len(raw) != 9 {
+	if len(raw) != 10 {
 		t.Fatalf("schema config = %v", raw)
 	}
 	for _, key := range []string{"iceServers", "language", "playStreamStartSound", "playStreamStopSound",
-		"streamStartSoundFile", "streamStopSoundFile"} {
+		"streamStartSoundFile", "streamStopSoundFile", "showUpdateAlert"} {
 		if _, ok := raw[key]; !ok {
 			t.Fatalf("%s absent du schema: %v", key, raw)
 		}
