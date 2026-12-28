@@ -23,6 +23,7 @@ import (
 	"github.com/pion/ice/v4"
 	"github.com/pion/rtp/codecs"
 	"github.com/pion/webrtc/v4"
+	"golang.org/x/sys/windows"
 )
 
 func requiredEnv(t *testing.T, name string) string {
@@ -73,7 +74,19 @@ func fileExists(path string) bool {
 	return err == nil && !st.IsDir()
 }
 
-func stageTS3Workspace(t *testing.T, repoRoot, profile string) (work, dataDir string) {
+func writeStageFile(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatalf("ecriture %s: %v", path, err)
+	}
+}
+
+// stageTS3Base prepare un profil TS3 isole dans un dossier temporaire. Le
+// client officiel etant lance via ShellExecute (manifeste uiAccess), il
+// n'herite pas des variables d'environnement du test : le profil est
+// selectionne par -localconfig -configname=... et le dossier de donnees
+// Relai par le marqueur test_data_dir place a cote de relai.dll.
+func stageTS3Base(t *testing.T, repoRoot, profile string) (work, dataDir string) {
 	t.Helper()
 	dist := filepath.Join(repoRoot, "dist", "relai")
 	for _, rel := range []string{"relai.dll", "relai-qt.dll", filepath.Join("relai", "ffmpeg.exe"), filepath.Join("relai", "relai-audio.exe")} {
@@ -94,11 +107,13 @@ func stageTS3Workspace(t *testing.T, repoRoot, profile string) (work, dataDir st
 	if err := os.MkdirAll(dataDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
+	writeStageFile(t, filepath.Join(plugins, "test_data_dir"), dataDir)
 	cfg := `{
   "shareAudio": false,
   "excludeTeamSpeak": true,
   "volume": 100,
   "language": "en",
+  "showUpdateAlert": false,
   "playStreamStartSound": false,
   "playStreamStopSound": false,
   "streamStartSoundFile": "stream-starting.mp3",
@@ -107,19 +122,19 @@ func stageTS3Workspace(t *testing.T, repoRoot, profile string) (work, dataDir st
 `
 	writeStageFile(t, filepath.Join(dataDir, "config.json"), cfg)
 	writeStageFile(t, filepath.Join(dataDir, "dev_dir"), dist)
+	writeStageFile(t, filepath.Join(dataDir, "test_no_audio"), "1")
+	return work, dataDir
+}
+
+func stageTS3Workspace(t *testing.T, repoRoot, profile string) (work, dataDir string) {
+	t.Helper()
+	work, dataDir = stageTS3Base(t, repoRoot, profile)
 	writeStageFile(t, filepath.Join(dataDir, "test_auto_share"), "screen")
 	writeStageFile(t, filepath.Join(dataDir, "test_exit_ms"), "120000")
 	return work, dataDir
 }
 
-func writeStageFile(t *testing.T, path, content string) {
-	t.Helper()
-	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
-		t.Fatalf("ecriture %s: %v", path, err)
-	}
-}
-
-func ts3ServerURI(t *testing.T, server string) string {
+func ts3ServerURI(t *testing.T, server, nickname string) string {
 	t.Helper()
 	if uri := strings.TrimSpace(os.Getenv("RELAI_TEST_TS3_URI")); uri != "" {
 		return uri
@@ -128,33 +143,105 @@ func ts3ServerURI(t *testing.T, server string) string {
 	if h, p, err := net.SplitHostPort(server); err == nil {
 		host, port = h, p
 	}
-	return fmt.Sprintf("ts3server://%s?port=%s&nickname=relai-e2e", host, port)
+	return fmt.Sprintf("ts3server://%s?port=%s&nickname=%s", host, port, nickname)
 }
 
-func launchTS3(t *testing.T, exe, work, uri string) *exec.Cmd {
+type ts3Proc struct {
+	pid int
+}
+
+func (p *ts3Proc) Pid() int {
+	return p.pid
+}
+
+func processAlive(pid int) bool {
+	if pid <= 0 {
+		return false
+	}
+	handle, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
+	if err != nil {
+		return false
+	}
+	defer windows.CloseHandle(handle)
+	var code uint32
+	if err := windows.GetExitCodeProcess(handle, &code); err != nil {
+		return false
+	}
+	const stillActive = 259
+	return code == stillActive
+}
+
+func waitProcessExit(pid int, timeout time.Duration) bool {
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		if !processAlive(pid) {
+			return true
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return !processAlive(pid)
+}
+
+func psQuote(s string) string {
+	return strings.ReplaceAll(s, "'", "''")
+}
+
+func psArg(s string) string {
+	if strings.ContainsAny(s, " \t\"") {
+		return `"` + strings.ReplaceAll(s, `"`, `\"`) + `"`
+	}
+	return s
+}
+
+func launchTS3(t *testing.T, exe, work, uri string) *ts3Proc {
 	t.Helper()
-	cmd := exec.Command(exe, uri)
-	cmd.Dir = filepath.Dir(exe)
-	env := make([]string, 0, len(os.Environ())+2)
-	for _, entry := range os.Environ() {
-		upper := strings.ToUpper(entry)
-		if strings.HasPrefix(upper, "APPDATA=") || strings.HasPrefix(upper, "RELAI_TEST_NO_AUDIO=") {
-			continue
+	profileDir := filepath.Join(work, "appdata", "TS3Client")
+	relProfile, err := filepath.Rel(filepath.Dir(exe), profileDir)
+	if err != nil || filepath.IsAbs(relProfile) {
+		t.Fatalf("profil TS3 non relatif au dossier client: %v (%s)", err, profileDir)
+	}
+	args := []string{"-nosingleinstance", "-localconfig", "-configname=" + relProfile, uri}
+	quoted := make([]string, 0, len(args))
+	for _, a := range args {
+		quoted = append(quoted, psArg(a))
+	}
+	// Start-Process passe par ShellExecute : indispensable pour le manifeste
+	// uiAccess du client officiel et pour isoler le profil sans elevation.
+	script := fmt.Sprintf(
+		"$p = Start-Process -FilePath '%s' -ArgumentList '%s' -WorkingDirectory '%s' -PassThru; Write-Output $p.Id",
+		psQuote(exe), psQuote(strings.Join(quoted, " ")), psQuote(filepath.Dir(exe)))
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-Command", script).CombinedOutput()
+	if err != nil {
+		t.Fatalf("demarrage TS3: %v (%s)", err, strings.TrimSpace(string(out)))
+	}
+	pid := 0
+	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+		line = strings.TrimSpace(line)
+		if n, err := strconv.Atoi(line); err == nil && n > 0 {
+			pid = n
 		}
-		env = append(env, entry)
 	}
-	env = append(env, "APPDATA="+filepath.Join(work, "appdata"), "RELAI_TEST_NO_AUDIO=1")
-	cmd.Env = env
-	if err := cmd.Start(); err != nil {
-		t.Fatalf("demarrage TS3: %v", err)
+	if pid == 0 {
+		t.Fatalf("PID TS3 introuvable dans la sortie: %q", strings.TrimSpace(string(out)))
 	}
+	proc := &ts3Proc{pid: pid}
 	t.Cleanup(func() {
-		if cmd.Process != nil {
-			_ = exec.Command("taskkill", "/F", "/T", "/PID", strconv.Itoa(cmd.Process.Pid)).Run()
+		if !processAlive(proc.pid) {
+			return
 		}
-		_ = cmd.Wait()
+		dataDir := filepath.Join(work, "appdata", "relai")
+		_ = os.WriteFile(filepath.Join(dataDir, "test_quit"), []byte("1"), 0o600)
+		if waitProcessExit(proc.pid, 4*time.Second) {
+			return
+		}
+		_ = os.WriteFile(filepath.Join(dataDir, "test_force_exit"), []byte("1"), 0o600)
+		if !waitProcessExit(proc.pid, 5*time.Second) {
+			_ = exec.Command("taskkill", "/F", "/T", "/PID", strconv.Itoa(proc.pid)).Run()
+		}
 	})
-	return cmd
+	return proc
 }
 
 func waitForCondition(t *testing.T, timeout time.Duration, desc string, check func() bool) {
@@ -204,6 +291,7 @@ type ts3Viewer struct {
 func (v *ts3Viewer) readVideo(track *webrtc.TrackRemote) {
 	dep := &codecs.VP8Packet{}
 	var current []byte
+	started := false
 	for {
 		pkt, _, err := track.ReadRTP()
 		if err != nil {
@@ -216,15 +304,24 @@ func (v *ts3Viewer) readVideo(track *webrtc.TrackRemote) {
 		}
 		if dep.S != 0 {
 			current = current[:0]
+			started = true
+		} else if !started {
+			continue
 		}
 		current = append(current, payload...)
 		if pkt.Marker {
-			frame := append([]byte(nil), current...)
-			select {
-			case v.frames <- frame:
-			default:
+			// Un spectateur qui rejoint un flux en cours recoit d'abord des
+			// images inter (non decodables seules) : attendre la premiere
+			// image cle VP8 (bit frame_type a 0).
+			if started && len(current) > 1 && current[0]&0x01 == 0 {
+				frame := append([]byte(nil), current...)
+				select {
+				case v.frames <- frame:
+				default:
+				}
 			}
 			current = current[:0]
+			started = false
 		}
 	}
 }
@@ -377,7 +474,7 @@ func TestRealTS3PublishWatchFlow(t *testing.T) {
 		t.Fatalf("ffmpeg.exe absent de dist\\relai (lancer scripts\\relai.bat build)")
 	}
 	work, dataDir := stageTS3Workspace(t, repoRoot, profile)
-	cmd := launchTS3(t, ts3Exe, work, ts3ServerURI(t, server))
+	cmd := launchTS3(t, ts3Exe, work, ts3ServerURI(t, server, "relai-e2e-publish"))
 	logPath := filepath.Join(dataDir, "plugin.log")
 	waitForCondition(t, 60*time.Second, "publication automatique du plugin TS3", func() bool {
 		log := readFileString(logPath)
@@ -424,10 +521,7 @@ func TestRealTS3PublishWatchFlow(t *testing.T) {
 	if frames := pluginLogFrames(readFileString(logPath)); frames == 0 {
 		t.Fatal("le plugin TS3 n'a journalise aucune trame envoyee")
 	}
-	ts3PID := cmd.Process.Pid
-	_ = exec.Command("taskkill", "/F", "/T", "/PID", strconv.Itoa(ts3PID)).Run()
-	_ = cmd.Wait()
-	verifyNoChildProcess(t, ts3PID, "ffmpeg.exe")
+	closeTS3Gracefully(t, cmd, dataDir)
 	log := readFileString(logPath)
 	if !strings.Contains(log, "ts3 connected") {
 		t.Fatalf("connexion TS6 non journalisee par le plugin:\n%s", tailString(log, 3000))

@@ -189,6 +189,12 @@ function Invoke-TestQt([string[]]$Filters = @()) {
     Run $ctest $ctestArgs
 }
 
+function Invoke-TestTS3([string[]]$Ts3Args = @()) {
+    $script = Join-Path $PSScriptRoot 'ts3-e2e.ps1'
+    $psArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script) + $Ts3Args
+    Run 'powershell' $psArgs
+}
+
 function Invoke-TestReal([string]$Kind = '') {
     Setup-GoEnv
     $k = $Kind.ToLowerInvariant()
@@ -472,6 +478,7 @@ Commandes :
   test-c [options]      tests unitaires C + gcov
   test-qt [filtre...]   compile et execute les tests Qt via CTest
   test-real [type]      validation reelle (type : audio, gpu ou ts3)
+  test-ts3 [action]     environnement E2E TS3/TS6 (setup, check ou run)
   test-asan             tests Qt et relai-audio sous AddressSanitizer
   race                  go test -race -count=1 ./...
   check                 contrats + format + lint + tests + build + test-real
@@ -509,6 +516,7 @@ switch ($cmd) {
     'test-real' {
         if ($rest.Count -gt 0) { Invoke-TestReal -Kind ([string]$rest[0]) } else { Invoke-TestReal }
     }
+    'test-ts3' { Invoke-TestTS3 -Ts3Args $rest }
     'test-asan' { Invoke-TestAsan }
     'race' { Invoke-Race }
     'check' { Invoke-Check }

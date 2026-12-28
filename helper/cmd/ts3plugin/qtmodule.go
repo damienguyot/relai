@@ -150,7 +150,8 @@ func loadQtModule() error {
 	procs := map[string]*syscall.Proc{}
 	for _, name := range []string{
 		"relaiqt_init", "relaiqt_shutdown", "relaiqt_set_state", "relaiqt_set_frame",
-		"relaiqt_show_stream", "relaiqt_show_info", "relaiqt_open_options", "relaiqt_probe",
+		"relaiqt_show_stream", "relaiqt_show_info", "relaiqt_open_options", "relaiqt_request_quit",
+		"relaiqt_probe",
 	} {
 		if p, err := qtFindProc(dll, name); err == nil {
 			procs[name] = p

@@ -1,3 +1,6 @@
+# secrets et configuration locale
+.env
+
 # binaires et artefacts generes
 vendor/
 refs/

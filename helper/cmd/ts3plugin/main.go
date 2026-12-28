@@ -19,8 +19,6 @@ import (
 	"syscall"
 	"time"
 	"unsafe"
-
-	"relai/helper/internal/appdirs"
 )
 
 type eventKind int
@@ -176,11 +174,13 @@ func goTs3Init() C.int {
 	if inited {
 		return 0
 	}
-	dataDir, err := appdirs.ResolveDataDir()
-	if err != nil {
-		return 1
+	var buf [1024]C.char
+	moduleDir := ""
+	if C.relai_module_directory(&buf[0], C.int(len(buf))) > 0 {
+		moduleDir = C.GoString(&buf[0])
 	}
-	if err := os.MkdirAll(dataDir, 0o700); err != nil {
+	dataDir, err := ensurePluginDataDir(moduleDir)
+	if err != nil {
 		return 1
 	}
 	initPluginRuntime(dataDir)
@@ -200,14 +200,12 @@ func goTs3Init() C.int {
 	if devMode {
 		loadTestHooks(dataDir)
 	}
-	var buf [1024]C.char
-	if C.relai_module_directory(&buf[0], C.int(len(buf))) > 0 {
-		dir := C.GoString(&buf[0])
-		pluginDir = dir
-		_ = os.Setenv("RELAI_TOOL_DIR", dir)
+	if moduleDir != "" {
+		pluginDir = moduleDir
+		_ = os.Setenv("RELAI_TOOL_DIR", moduleDir)
 		if logger != nil {
 			exe, _ := os.Executable()
-			logger.Info("plugin demarre", "dir", dir, "exe", exe)
+			logger.Info("plugin demarre", "dir", moduleDir, "exe", exe)
 		}
 	}
 	events = make(chan event, 4096)
@@ -374,6 +372,10 @@ func goTs3OnMenu(id C.int) {
 }
 
 func requestTS3Quit() {
+	if qtIsActive() {
+		callQtNoArg("relaiqt_request_quit")
+		return
+	}
 	hwnd := uintptr(C.relai_find_main_window())
 	if hwnd == 0 {
 		return

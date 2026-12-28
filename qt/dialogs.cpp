@@ -660,7 +660,9 @@ bool runOptionsDialog(QWidget* parent, const QJsonObject& state, bool* outShareA
     auto* btnRow = new QHBoxLayout();
     btnRow->addStretch(1);
     auto* closeBtn = new QPushButton(trText("Fermer"), &dlg);
+    closeBtn->setObjectName(QStringLiteral("relaiOptionsClose"));
     auto* saveBtn = new QPushButton(trText("Enregistrer"), &dlg);
+    saveBtn->setObjectName(QStringLiteral("relaiOptionsSave"));
     saveBtn->setDefault(true);
     btnRow->addWidget(closeBtn);
     btnRow->addWidget(saveBtn);

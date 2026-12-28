@@ -71,6 +71,7 @@ scripts\relai.bat test-go
 scripts\relai.bat test-c
 scripts\relai.bat test-qt [filtre]
 scripts\relai.bat test-real [audio|gpu|ts3]
+scripts\relai.bat test-ts3 [setup|check|run]
 scripts\relai.bat test-asan
 scripts\relai.bat analyze
 scripts\relai.bat format [--check]

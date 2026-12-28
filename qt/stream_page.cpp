@@ -74,8 +74,11 @@ QWidget* StreamPageUi::buildPage(QWidget* parent) {
     publishStatusLabel_->setTextFormat(Qt::PlainText);
     publishStatusLabel_->hide();
     shareBtn_ = new QPushButton(trText("Commencer un stream"), tabRow);
+    shareBtn_->setObjectName(QStringLiteral("relaiShareButton"));
     pauseBtn_ = new QPushButton(trText("Mettre le stream en pause"), tabRow);
+    pauseBtn_->setObjectName(QStringLiteral("relaiPauseButton"));
     stopBtn_ = new QPushButton(trText("Arrêter le stream"), tabRow);
+    stopBtn_->setObjectName(QStringLiteral("relaiStopButton"));
     pauseBtn_->hide();
     stopBtn_->hide();
     stopBtn_->setStyleSheet(
@@ -85,6 +88,7 @@ QWidget* StreamPageUi::buildPage(QWidget* parent) {
                        "QPushButton:pressed { background-color: #a52a2d; border-color: #a52a2d; }"
                        "QPushButton:disabled { background-color: #5a2a2c; color: #d9b3b4; border-color: #5a2a2c; }"));
     optionsBtn_ = new QPushButton(trText("Réglages..."), tabRow);
+    optionsBtn_->setObjectName(QStringLiteral("relaiOptionsButton"));
     int controlHeight = 0;
     for (QPushButton* b : {shareBtn_.data(), pauseBtn_.data(), stopBtn_.data(), optionsBtn_.data()}) {
         if (b) {
@@ -190,7 +194,9 @@ QWidget* StreamPageUi::buildListPage(QWidget* parent) {
     auto* watchRow = new QHBoxLayout();
     watchRow->setSpacing(8);
     watchBtn_ = new QPushButton(trText("Regarder"), page);
+    watchBtn_->setObjectName(QStringLiteral("relaiWatchButton"));
     leaveBtn_ = new QPushButton(trText("Quitter"), page);
+    leaveBtn_->setObjectName(QStringLiteral("relaiLeaveButton"));
     watchRow->addWidget(watchBtn_);
     watchRow->addWidget(leaveBtn_);
     watchRow->addStretch(1);
@@ -220,7 +226,9 @@ QWidget* StreamPageUi::buildListPage(QWidget* parent) {
     auto* reqRow = new QHBoxLayout();
     reqRow->setSpacing(8);
     acceptBtn_ = new QPushButton(trText("Accepter"), reqSection);
+    acceptBtn_->setObjectName(QStringLiteral("relaiAcceptButton"));
     denyBtn_ = new QPushButton(trText("Refuser"), reqSection);
+    denyBtn_->setObjectName(QStringLiteral("relaiDenyButton"));
     reqRow->addWidget(acceptBtn_);
     reqRow->addWidget(denyBtn_);
     reqRow->addStretch(1);

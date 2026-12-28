@@ -7,6 +7,7 @@
 - Vérification des mises à jour au lancement via l'API GitHub (`https://api.github.com/repos/damienguyot/relai/releases/latest`) et tags `vX.Y.Z-tsA.B.C` : comparaison de la version TS3 puis de la version du plugin. Aucune mise à jour automatique.
 - Préférence `showUpdateAlert` (« Afficher l'alerte de nouvelle mise à jour », activée par défaut) : la désactiver masque le texte et le contrôle au lancement ; les vérifications restent disponibles manuellement.
 - Menu `Plug-ins > Relai v1.1.0` : retrait des entrées ouvrir/masquer la régie, ajout de `Ouvrir le repo GitHub` et `Vérifier les mises à jour`. La vérification manuelle propose le redémarrage de TeamSpeak, télécharge `relai.zip`, vérifie le SHA256 publié, extrait dans un dossier temporaire, puis remplace les fichiers dans le dossier plugins et relance TeamSpeak 3.
+- Environnement et suite E2E TeamSpeak 3 / TeamSpeak 6 : `.env` ignoré avec `.env.example`, script `scripts\relai.bat test-ts3` (`setup`, `check`, `run`), installation vérifiée par SHA256 du client TS3 3.6.2 et du serveur TS6 `v6.0.0-beta15.1` dans `runtime/`, profils et tests audio muets, pont d'automatisation Qt réservé aux tests et scénarios réels de démarrage, réglages, publication UI et visionnage Go/Pion.
 
 ## 1.0.2 (2026-12-27)
 

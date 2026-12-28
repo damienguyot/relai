@@ -87,7 +87,8 @@ func newFakeQtEnv(t *testing.T) *fakeQtEnv {
 	f := &fakeQtEnv{calls: map[string]int{}, procs: map[string]*syscall.Proc{}, rev: map[*syscall.Proc]string{}, dll: new(syscall.DLL)}
 	for _, name := range []string{
 		"relaiqt_init", "relaiqt_shutdown", "relaiqt_set_state", "relaiqt_set_frame",
-		"relaiqt_show_stream", "relaiqt_show_info", "relaiqt_open_options", "relaiqt_probe",
+		"relaiqt_show_stream", "relaiqt_show_info", "relaiqt_open_options", "relaiqt_request_quit",
+		"relaiqt_probe",
 	} {
 		p := new(syscall.Proc)
 		f.procs[name] = p

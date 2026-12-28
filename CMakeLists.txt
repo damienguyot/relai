@@ -53,6 +53,7 @@ set(RELAI_QT_SOURCES
     qt/i18n.qrc
     qt/qt_bridge.cpp
     qt/qt_diagnostics.cpp
+    qt/qt_e2e.cpp
     qt/live_tree.cpp
     qt/qt_panels.cpp
     qt/theme.cpp

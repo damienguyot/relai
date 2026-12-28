@@ -17,6 +17,14 @@ const (
 	markerTestAutoShare  = "test_auto_share"
 	markerTestAutoWatch  = "test_auto_watch"
 	markerTestExitMs     = "test_exit_ms"
+	markerTestNoAudio    = "test_no_audio"
+	markerTestQuit       = "test_quit"
+	markerTestForceExit  = "test_force_exit"
+	// markerTestDataDir est lu dans le dossier du plugin (a cote de relai.dll),
+	// pas dans le dossier de donnees : il permet aux tests E2E d'isoler les
+	// donnees Relai quand le client TS3 est lance via ShellExecute avec un
+	// environnement utilisateur standard.
+	markerTestDataDir = "test_data_dir"
 )
 
 func markerPath(dataDir, name string) string {

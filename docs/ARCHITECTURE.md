@@ -137,7 +137,8 @@ Les dimensions et tailles sont revalidées côté C++ avant toute allocation ou 
 
 ## Build et garde-fous
 
-- Point d'entrée unique : `scripts\relai.bat` (`scripts\relai.bat help`). Commandes principales : `build`, `test`, `check`, `test-qt`, `test-real`, `cmake`, `contracts`, `format`, `lint`, `coverage`, `bench`.
+- Point d'entrée unique : `scripts\relai.bat` (`scripts\relai.bat help`). Commandes principales : `build`, `test`, `check`, `test-qt`, `test-real`, `test-ts3`, `cmake`, `contracts`, `format`, `lint`, `coverage`, `bench`.
+- Environnement E2E : `scripts/lib/ts3-e2e.ps1` charge `.env` (ignoré), installe le client TS3 officiel 3.6.2 et le serveur TS6 officiel `v6.0.0-beta15.1` dans `runtime/` avec SHA256 épinglés, prépare un profil muet et pilote la suite `helper/integration` (`-tags ts3e2e`). Le pont Qt `qt/qt_e2e.cpp` n'est actif que par marqueur `test_e2e` dans le profil de test.
 - `CMakeLists.txt` définit les cibles `relai-qt`, `relai-plugin`, `relai-audio`, les tests Qt (`dialog-test`, `viewer-test`, `context-test`, `i18n-test`, `toolbar-test`) et `dist` pour assembler `dist\relai`.
 - `helper/internal/archtest` vérifie les règles d'architecture : imports autorisés, propriétaires uniques des chemins utilisateur, configuration, contrats générés, pont média typé et tailles maximales des sources.
 - Les contrats Go/Qt sont vérifiés par `scripts\relai.bat contracts --check`.

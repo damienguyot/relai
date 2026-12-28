@@ -14,13 +14,16 @@
 #include <thread>
 #include <vector>
 
+#include <QApplication>
 #include <QCoreApplication>
+#include <QDialog>
 #include <QEvent>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMetaObject>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QPointer>
 #include <QThread>
 #include <QTimer>
 #include <QWidget>
@@ -30,6 +33,7 @@
 #include "i18n.h"
 #include "qt_bridge.h"
 #include "qt_diagnostics.h"
+#include "qt_e2e.h"
 #include "qt_panels.h"
 #include "qt_shared.h"
 #include "toolbar_actions.h"
@@ -175,6 +179,7 @@ static void startOnGuiThread() {
         pendingActions.swap(g_pendingGuiActions);
     }
     qtInjectPanels();
+    qtE2eStart();
     if (!g_timer) {
         g_timer = new QTimer(qApp);
         g_timer->setInterval(600);
@@ -236,6 +241,7 @@ static void clearDeferredRuntimeState() {
 static void shutdownOnGuiThread() {
     g_shuttingDown.store(true);
     stopWorkers();
+    qtE2eStop();
     if (g_timer) {
         g_timer->stop();
         delete g_timer;
@@ -268,6 +274,7 @@ extern "C" __declspec(dllexport) int relaiqt_shutdown() {
         // widgets injectes, mais oublier tout pointeur ou etat non possede.
         g_timer = nullptr;
         g_frameTimer = nullptr;
+        qtE2eForgetAfterAppDestroyed();
         qtToolbarForgetAfterAppDestroyed();
         {
             std::lock_guard<std::mutex> lock(g_guiPostMutex);
@@ -341,6 +348,25 @@ extern "C" __declspec(dllexport) void relaiqt_open_options(const char* stateJson
         [s]() {
             const QJsonObject st = QJsonDocument::fromJson(s.toUtf8()).object();
             runOptionsFlow(qtFindMainWindow(), st);
+        },
+        true);
+}
+
+extern "C" __declspec(dllexport) void relaiqt_request_quit() {
+    postToGui(
+        []() {
+            const auto topLevels = QApplication::topLevelWidgets();
+            for (QWidget* w : topLevels) {
+                if (w && w->isVisible() && qobject_cast<QDialog*>(w))
+                    w->close();
+            }
+            QPointer<QWidget> mainWindow = qtFindMainWindow();
+            if (!mainWindow)
+                return;
+            QTimer::singleShot(80, mainWindow, [mainWindow]() {
+                if (mainWindow)
+                    mainWindow->close();
+            });
         },
         true);
 }

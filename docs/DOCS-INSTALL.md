@@ -110,6 +110,8 @@ scripts\relai.bat help
 
 `scripts\relai.bat build` compile le plugin, le module Qt, l'audio et assemble `dist\relai`. `scripts\relai.bat check` enchaîne contrats, formatage, lint, tests Go et C, tests Qt headless, build et validation réelle sans son.
 
+Tests E2E avec le vrai client TeamSpeak 3 et un serveur TeamSpeak 6 local (ou externe) : voir `docs/DOCS-TS3-E2E.md` et `.env.example`. Les binaires téléchargés et les profils restent dans `runtime/`, ignoré par Git ; les tests sont muets.
+
 Builds isolés :
 
 ```bat

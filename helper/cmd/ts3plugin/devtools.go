@@ -18,6 +18,7 @@ var (
 	requestTS3QuitFn  = requestTS3Quit
 	fullUpdateDelay   = 300 * time.Millisecond
 	devWatchInterval  = 800 * time.Millisecond
+	forceExitFn       = os.Exit
 )
 
 // Outillage de developpement (marqueurs dans %APPDATA%\relai) :
@@ -146,6 +147,20 @@ func devWatchTick() {
 			logger.Info("mise a jour plugin demandee par marqueur")
 		}
 		startFullUpdateFn()
+	}
+	if hasMarker(appDataDir, markerTestQuit) {
+		_ = os.Remove(markerPath(appDataDir, markerTestQuit))
+		if logger != nil {
+			logger.Info("arret TS3 demande par marqueur")
+		}
+		requestTS3QuitFn()
+	}
+	if hasMarker(appDataDir, markerTestForceExit) {
+		_ = os.Remove(markerPath(appDataDir, markerTestForceExit))
+		if logger != nil {
+			logger.Warn("arret force TS3 demande par marqueur")
+		}
+		forceExitFn(0)
 	}
 }
 

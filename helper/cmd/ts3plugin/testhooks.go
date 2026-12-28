@@ -25,6 +25,9 @@ func loadTestHooks(dataDir string) {
 	if !devModeEnabled(dataDir) {
 		return
 	}
+	if hasMarker(dataDir, markerTestNoAudio) {
+		_ = os.Setenv("RELAI_TEST_NO_AUDIO", "1")
+	}
 	hooks.connectCmd = readMarker(dataDir, markerTestConnectCmd)
 	hooks.autoShare = readMarker(dataDir, markerTestAutoShare)
 	hooks.autoWatch = hasMarker(dataDir, markerTestAutoWatch)

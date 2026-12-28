@@ -1,0 +1,92 @@
+# Tests E2E TeamSpeak 3 / TeamSpeak 6
+
+La suite E2E lance un vrai client TeamSpeak 3 3.6.2 avec le plugin, connecte à un vrai serveur TeamSpeak 6, et pilote l'interface Qt injectée comme Playwright pilote une application web.
+
+Aucun binaire TeamSpeak n'est versionné. Le client, le serveur et les profils de test restent dans `runtime/`, ignoré par Git.
+
+## Configuration
+
+Copier `.env.example` vers `.env` puis adapter :
+
+```dotenv
+TS3_INSTALL_DIR=C:/Program Files/TeamSpeak 3 Client
+TS6_SERVER_MODE=local
+TS3_TEST_SERVER=127.0.0.1
+TS3_TEST_PORT=9987
+TS3_TEST_PROFILE=
+```
+
+- `TS3_INSTALL_DIR` : dossier contenant `ts3client_win64.exe` (3.6.2 uniquement).
+- `TS6_SERVER_MODE` : `local` pour lancer le serveur TS6 dans `runtime/ts6-server-e2e/`, `external` pour utiliser un serveur existant.
+- `TS3_TEST_SERVER` : IP ou `hote:port` du serveur TS6 (port `TS3_TEST_PORT` par défaut).
+- `TS3_TEST_PROFILE` : optionnel, dossier de profil TS3 servant de modèle (sinon `runtime/ts3-e2e/profile`). Le script crée toujours une copie muette dans `runtime/ts3-e2e/profile-muted` avant les tests.
+
+Le fichier `.env` est ignoré par Git.
+
+## Installation de l'environnement de test
+
+```bat
+scripts\relai.bat test-ts3 setup --accept-ts6-license
+scripts\relai.bat test-ts3 check
+scripts\relai.bat test-ts3 run
+```
+
+`setup` :
+
+- utilise le client TS3 officiel de `TS3_INSTALL_DIR` s'il est présent ;
+- avec `--download-ts3-client`, télécharge l'installateur officiel TeamSpeak 3.6.2, vérifie son SHA256 et le lance (l'acceptation de la licence TeamSpeak reste manuelle) ;
+- télécharge le serveur TeamSpeak 6 officiel `v6.0.0-beta15.1` depuis GitHub, vérifie son SHA256, l'extrait dans `runtime/ts6-server-e2e/server/` ;
+- sans `--accept-ts6-license`, le téléchargement est possible mais le serveur n'est pas marqué comme accepté et `run` refuse de démarrer ;
+- initialise un profil TS3 local muet : soundpack `nosounds` et volume de lecture à zéro.
+
+`check` vérifie le client TS3, le profil, les binaires `dist\relai` et la présence du serveur local ou de l'adresse externe.
+
+`run` démarre le serveur TS6 local avec une base SQLite neuve, sur `127.0.0.1` uniquement, puis exécute les tests Go `ts3e2e`. Les logs et captures sont conservés dans `runtime/ts3-e2e/artifacts/<date>/`.
+
+Le client TeamSpeak 3 officiel porte un manifeste `uiAccess` et doit être lancé via ShellExecute (`Start-Process`), ce qui ne transmet pas les variables d'environnement du test. L'isolation repose donc sur les options natives du client et des marqueurs de test, sans élévation ni modification du profil utilisateur :
+
+- `-localconfig -configname=<chemin relatif au dossier client>` place `settings.db`, les plugins, les logs et le cache dans le dossier de travail temporaire de chaque test ;
+- le fichier `test_data_dir` placé à côté de `relai.dll` dans le dossier plugins de test redirige les données Relai (`config.json`, `plugin.log`, `qt.log`, pont E2E) vers le dossier temporaire du test ;
+- le marqueur `test_quit` dans le dossier de données demande au plugin de fermer proprement TeamSpeak 3 : le module Qt ferme les dialogues puis la fenêtre principale, avec repli `WM_CLOSE` si Qt n'est pas actif ; le marqueur `test_force_exit` sert uniquement de filet de sécurité au nettoyage en cas d'échec d'un test.
+
+Côté serveur TS6 local, `setup`/`run` initialise une base neuve puis `scripts/lib/prepare_ts6_server_db.py` retire la clé ServerAdmin auto-générée (pour éviter le dialogue modal « Utiliser la clé de privilège » dans les captures) et relève les seuils anti-flood locaux, car la suite enchaîne plusieurs connexions depuis `127.0.0.1` en quelques secondes.
+
+## Serveur TS6 local
+
+Le serveur est configuré pour écouter uniquement en local :
+
+- voix UDP sur `127.0.0.1:9987` (`TS3_TEST_PORT`) ;
+- file transfer sur `127.0.0.1:30033` (`TS3_TEST_FILETRANSFER_PORT`) ;
+- interfaces ServerQuery et métriques désactivées ;
+- base SQLite, logs et PID dans `runtime/ts6-server-e2e/`.
+
+Le script arrête le serveur dans son bloc `finally`, y compris en cas d'échec des tests.
+
+## Suite de validation
+
+Tests réels exécutés avec `-tags ts3e2e` dans `helper/integration` :
+
+- `TestTS6ServerReady` : le serveur répond et annonce `STREAM_P2P`.
+- `TestRealTS3PublishWatchFlow` : publication automatique depuis TS3 et visionnage par un client Go/Pion avec décodage d'une trame VP8.
+- `TestRealTS3UISmokeAndOptions` : onglet `Stream (Relai v1.1.0)`, ouverture des réglages via l'interface, présence et valeur par défaut du toggle d'alerte de mise à jour, désactivation, persistance dans `config.json`, capture d'écran, fermeture propre de TeamSpeak 3 sans processus orphelin.
+- `TestRealTS3UIPublishFlow` : partage lancé depuis le dialogue Qt réel, découverte et visionnage par un spectateur Go/Pion, décodage d'une image VP8, arrêt via le bouton de l'interface et disparition du flux.
+
+Le pont de test Qt (`qt/qt_e2e.cpp`) n'est actif que si le marqueur `test_e2e` existe dans le dossier de données du profil de test. Il permet de lire l'état des widgets et de cliquer/sélectionner des contrôles de l'interface Relai, sans modifier le client TeamSpeak.
+
+Les marqueurs de test ne sont lus que si le mode développement est actif (`dev_dir` non vide dans le dossier de données ou build tag `relaidev`). Les fichiers `test_data_dir`, `test_no_audio`, `test_quit`, `test_force_exit`, `test_exit_ms` et `test_e2e` sont posés uniquement dans les dossiers temporaires des tests.
+
+## Audio muet
+
+Les tests sont silencieux :
+
+- `RELAI_TEST_NO_AUDIO=1` est positionné dans l'environnement des tests et le marqueur `test_no_audio` l'active dans le processus du plugin (l'environnement du client TS3 lancé par ShellExecute n'est pas personnalisé) ;
+- le partage audio est désactivé et les sons de démarrage/arrêt du plugin sont désactivés dans `config.json` ;
+- le profil TS3 copié a le soundpack `nosounds` et le volume de lecture à zéro ;
+- le partage vidéo de test est lancé sans piste audio.
+
+## Dépannage
+
+- **Client TS3 non lance** : le client officiel exige ShellExecute (`Start-Process`, manifeste `uiAccess`) ; verifier que `ts3client_win64.exe` est installe dans `TS3_INSTALL_DIR` et que le lecteur du dossier client et le dossier temporaire des tests partagent la meme lettre de disque (`-configname` utilise un chemin relatif).
+- **Version TS3 non supportee** : utiliser exactement TeamSpeak 3.6.2 build 1695203293.
+- **Port 9987 occupe** : changer `TS3_TEST_PORT` dans `.env`.
+- **Test externe** : passer `TS6_SERVER_MODE=external` et renseigner `TS3_TEST_SERVER` ; verifier que le serveur annonce `STREAM_P2P`.
