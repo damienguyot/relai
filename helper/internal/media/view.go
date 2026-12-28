@@ -138,6 +138,9 @@ func (m *Manager) startView(id, name, offer string) (*viewSession, error) {
 	if len(offer) > maxSignalingSDPBytes {
 		return nil, fmt.Errorf("offre SDP initiale trop grande (%d octets)", len(offer))
 	}
+	if err := validateViewOfferSDP(offer); err != nil {
+		return nil, err
+	}
 	pc, err := m.newViewPC()
 	if err != nil {
 		return nil, err
@@ -272,7 +275,7 @@ func (m *Manager) sendViewCandidate(s *viewSession, ci stream.IceCandidate) {
 // peut lancer autant de PeerConnections/goroutines/decodeurs qu'il envoie
 // d'offres et les sessions ecrasees ne sont jamais fermees.
 func (m *Manager) OnViewOffer(id, offer string) {
-	if offer == "" || len(offer) > maxSignalingSDPBytes {
+	if offer == "" || len(offer) > maxSignalingSDPBytes || validateViewOfferSDP(offer) != nil {
 		return
 	}
 	m.mu.Lock()
