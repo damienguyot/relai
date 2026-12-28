@@ -32,7 +32,7 @@ func TestStateFromSnapshotAlwaysEmitsArrays(t *testing.T) {
 		`"excludeTeamSpeak":false`,
 		`"playStreamStartSound":false`,
 		`"playStreamStopSound":false`,
-		`"pluginVersion":"1.2.0"`,
+		`"pluginVersion":"1.2.1"`,
 		`"showUpdateAlert":false`,
 	} {
 		if !strings.Contains(js, want) {

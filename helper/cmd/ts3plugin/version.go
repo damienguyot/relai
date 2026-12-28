@@ -7,7 +7,7 @@ import (
 
 const (
 	// pluginVersion est la version publiee du plugin Relai (tag vX.Y.Z-tsA.B.C).
-	pluginVersion = "1.2.0"
+	pluginVersion = "1.2.1"
 	// requiredTS3Version est la version stable du client TS3 utilisee pour les
 	// tags de release ; la table de compatibilite C reste la source des
 	// versions et RVA supportees.

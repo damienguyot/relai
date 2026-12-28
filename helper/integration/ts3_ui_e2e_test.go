@@ -187,11 +187,11 @@ func TestRealTS3UISmokeAndOptions(t *testing.T) {
 	waitForCondition(t, 20*time.Second, "onglet Stream versionne", func() bool {
 		snap := client.snapshot(t)
 		tabs := snapshotEntries(snap, "tabs")
-		return len(tabs) >= 2 && tabs[1]["text"] == "Stream (Relai v1.2.0)"
+		return len(tabs) >= 2 && tabs[1]["text"] == "Stream (Relai v1.2.1)"
 	})
 	snap := client.snapshot(t)
 	tabs := snapshotEntries(snap, "tabs")
-	if len(tabs) < 2 || tabs[0]["text"] != "Informations" || tabs[1]["text"] != "Stream (Relai v1.2.0)" {
+	if len(tabs) < 2 || tabs[0]["text"] != "Informations" || tabs[1]["text"] != "Stream (Relai v1.2.1)" {
 		t.Fatalf("onglets inattendus: %v", tabs)
 	}
 	saveScreenshot(t, client, dataDir, "ui-smoke-main.png")

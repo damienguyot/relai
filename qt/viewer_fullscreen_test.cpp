@@ -109,19 +109,19 @@ struct ViewerTestContext {
 };
 
 void testStreamTabLabels() {
-    check(streamTabLabel(QStringLiteral("1.2.0"), QString(), true) == QStringLiteral("Stream (Relai v1.2.0)"),
+    check(streamTabLabel(QStringLiteral("1.2.1"), QString(), true) == QStringLiteral("Stream (Relai v1.2.1)"),
           "onglet Stream avec version Relai");
-    check(streamTabLabel(QStringLiteral("1.2.0"), QStringLiteral("1.3.0"), true) ==
-              QStringLiteral("Stream (Relai v1.2.0 - Mise à jour disponible sur GitHub (v1.3.0))"),
+    check(streamTabLabel(QStringLiteral("1.2.1"), QStringLiteral("1.3.0"), true) ==
+              QStringLiteral("Stream (Relai v1.2.1 - Mise à jour disponible sur GitHub (v1.3.0))"),
           "onglet Stream avec alerte de mise a jour");
-    check(streamTabLabel(QStringLiteral("1.2.0"), QStringLiteral("1.3.0"), false) ==
-              QStringLiteral("Stream (Relai v1.2.0)"),
+    check(streamTabLabel(QStringLiteral("1.2.1"), QStringLiteral("1.3.0"), false) ==
+              QStringLiteral("Stream (Relai v1.2.1)"),
           "alerte masquee quand l'option est desactivee");
     check(streamTabLabel(QString(), QStringLiteral("1.3.0"), true) == QStringLiteral("Stream"),
           "onglet Stream sans version");
     i18n::setPreference(QStringLiteral("en"));
-    check(streamTabLabel(QStringLiteral("1.2.0"), QStringLiteral("1.3.0"), true) ==
-              QStringLiteral("Stream (Relai v1.2.0 - Update available on GitHub (v1.3.0))"),
+    check(streamTabLabel(QStringLiteral("1.2.1"), QStringLiteral("1.3.0"), true) ==
+              QStringLiteral("Stream (Relai v1.2.1 - Update available on GitHub (v1.3.0))"),
           "alerte de mise a jour traduite en anglais");
     i18n::setPreference(QStringLiteral("fr"));
 }

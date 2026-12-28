@@ -144,7 +144,7 @@ func TestRealTS3UIUpdateFlow(t *testing.T) {
 		t.Fatalf("pont E2E Qt inactif: %v", data)
 	}
 
-	wantAlert := "Stream (Relai v1.2.0 - Mise à jour disponible sur GitHub (v1.3.0))"
+	wantAlert := "Stream (Relai v1.2.1 - Mise à jour disponible sur GitHub (v1.3.0))"
 	waitForCondition(t, 30*time.Second, "alerte de mise a jour visible dans l'onglet Stream", func() bool {
 		tabs := snapshotEntries(client.snapshot(t), "tabs")
 		return len(tabs) >= 2 && tabs[1]["text"] == wantAlert

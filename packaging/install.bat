@@ -50,7 +50,7 @@ if errorlevel 1 goto copyfail
 rem Retire l'ancien helper devenu inutile.
 if exist "%PLUGINS%\relai\ts6helper.exe" del /f /q "%PLUGINS%\relai\ts6helper.exe" >nul 2>nul
 echo Installation OK dans %PLUGINS%
-echo Relancez TeamSpeak 3 : le panneau Relai s'affiche a droite (menu Plugins ^> Relai v1.2.0 ^> reglages...).
+echo Relancez TeamSpeak 3 : le panneau Relai s'affiche a droite (menu Plugins ^> Relai v1.2.1 ^> reglages...).
 pause
 exit /b 0
 

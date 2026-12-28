@@ -82,11 +82,11 @@ Les URLs `turn:...?transport=tcp` et `turns:` activent aussi les transports TCP 
 ## Utilisation
 
 - TeamSpeak 3 charge `relai.dll`, qui réutilise la session existante : aucune IP, aucun mot de passe ni second client n'est demandé.
-- Le panneau droit propose les onglets `Informations` et `Stream (Relai v1.2.0)`. L'onglet `Stream` contient la liste des flux, un lecteur par flux (vidéo, son, volume), le partage (`Commencer un stream`, `Pause`, `Arrêter`), les demandes de visionnage et `Réglages...`.
+- Le panneau droit propose les onglets `Informations` et `Stream (Relai v1.2.1)`. L'onglet `Stream` contient la liste des flux, un lecteur par flux (vidéo, son, volume), le partage (`Commencer un stream`, `Pause`, `Arrêter`), les demandes de visionnage et `Réglages...`.
 - Au lancement, Relai interroge `https://api.github.com/repos/damienguyot/relai/releases/latest` si l'alerte est active. Les tags de release suivent le format `vX.Y.Z-tsA.B.C` : si la version du plugin est plus récente et que la version TeamSpeak correspond à celle installée (`3.6.2`), l'onglet `Stream` devient jaune et affiche `Mise à jour disponible sur GitHub (vX.Y.Z)`. Aucune mise à jour automatique n'est effectuée.
 - Le réglage `Afficher l'alerte de nouvelle mise à jour` (activé par défaut) contrôle ce comportement ; désactivé, seules les vérifications manuelles du menu subsistent.
 - Une pastille `LIVE` apparaît à droite du pseudo des clients qui diffusent dans l'arbre des canaux.
-- Menu `Plugins > Relai v1.2.0` : `Réglages...`, `Ouvrir le repo GitHub`, `Vérifier les mises à jour`. La vérification manuelle compare la version TS3 puis la version du plugin ; si une version compatible est disponible, une popup propose d'installer la mise à jour et de redémarrer TeamSpeak 3. Après confirmation, Relai télécharge `relai.zip`, vérifie le SHA256 publié, extrait l'archive dans un dossier temporaire, remplace les fichiers du dossier plugins une fois TeamSpeak fermé, puis relance TeamSpeak 3.
+- Menu `Plugins > Relai v1.2.1` : `Réglages...`, `Ouvrir le repo GitHub`, `Vérifier les mises à jour`. La vérification manuelle compare la version TS3 puis la version du plugin ; si une version compatible est disponible, une popup propose d'installer la mise à jour et de redémarrer TeamSpeak 3. Après confirmation, Relai télécharge `relai.zip`, vérifie le SHA256 publié, extrait l'archive dans un dossier temporaire, remplace les fichiers du dossier plugins une fois TeamSpeak fermé, puis relance TeamSpeak 3.
 - `ffmpeg.exe` et `relai-audio.exe` sont cherchés à côté des DLL (`plugins\relai\` ou `plugins\`), dans `%APPDATA%\relai`, puis dans le `PATH`.
 
 ## Développement

@@ -102,14 +102,14 @@ func TestParseReleaseTagAndVersionOrder(t *testing.T) {
 }
 
 func TestEvaluateUpdateChecksTSVersionThenPlugin(t *testing.T) {
-	current, _ := parseVersionNumber("1.2.0")
+	current, _ := parseVersionNumber("1.2.1")
 	localTS, _ := parseVersionNumber("3.6.2")
 	cases := []struct {
 		tag  string
 		want updateStatus
 	}{
 		{"v1.3.0-ts3.6.2", updateAvailable},
-		{"v1.2.0-ts3.6.2", updateUpToDate},
+		{"v1.2.1-ts3.6.2", updateUpToDate},
 		{"v1.0.9-ts3.6.2", updateUpToDate},
 		{"v1.3.0-ts3.6.3", updateIncompatibleTS},
 		{"v1.10.0-ts3.6.2", updateAvailable},
@@ -352,7 +352,7 @@ func TestManualUpdateCheckReportsUpToDateAndIncompatible(t *testing.T) {
 		tag        string
 		wantInText string
 	}{
-		{"v1.2.0-ts3.6.2", "à jour"},
+		{"v1.2.1-ts3.6.2", "à jour"},
 		{"v1.3.0-ts3.6.3", "incompatible"},
 	} {
 		t.Run(tc.tag, func(t *testing.T) {
