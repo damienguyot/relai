@@ -123,6 +123,44 @@ func stageTS3Base(t *testing.T, repoRoot, profile string) (work, dataDir string)
 	writeStageFile(t, filepath.Join(dataDir, "config.json"), cfg)
 	writeStageFile(t, filepath.Join(dataDir, "dev_dir"), dist)
 	writeStageFile(t, filepath.Join(dataDir, "test_no_audio"), "1")
+	t.Cleanup(func() {
+		artifacts := strings.TrimSpace(os.Getenv("RELAI_TEST_ARTIFACTS_DIR"))
+		if artifacts == "" {
+			return
+		}
+		dst := filepath.Join(artifacts, "logs", strings.ReplaceAll(t.Name(), "/", "_"))
+		if err := os.MkdirAll(dst, 0o755); err != nil {
+			return
+		}
+		for _, name := range []string{"plugin.log", "qt.log", "update.log"} {
+			data, err := os.ReadFile(filepath.Join(dataDir, name))
+			if err == nil {
+				_ = os.WriteFile(filepath.Join(dst, name), data, 0o600)
+			}
+		}
+		ts3Logs := filepath.Join(work, "appdata", "TS3Client", "logs")
+		entries, _ := os.ReadDir(ts3Logs)
+		for _, entry := range entries {
+			if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".log") {
+				continue
+			}
+			data, err := os.ReadFile(filepath.Join(ts3Logs, entry.Name()))
+			if err == nil {
+				_ = os.WriteFile(filepath.Join(dst, "ts3-"+entry.Name()), data, 0o600)
+			}
+		}
+		crashDir := filepath.Join(work, "appdata", "TS3Client", "crashdumps")
+		crashEntries, _ := os.ReadDir(crashDir)
+		for _, entry := range crashEntries {
+			if entry.IsDir() {
+				continue
+			}
+			data, err := os.ReadFile(filepath.Join(crashDir, entry.Name()))
+			if err == nil {
+				_ = os.WriteFile(filepath.Join(dst, "crash-"+entry.Name()), data, 0o600)
+			}
+		}
+	})
 	return work, dataDir
 }
 
@@ -147,11 +185,18 @@ func ts3ServerURI(t *testing.T, server, nickname string) string {
 }
 
 type ts3Proc struct {
-	pid int
+	pid    int
+	handle windows.Handle
 }
 
 func (p *ts3Proc) Pid() int {
 	return p.pid
+}
+
+func (p *ts3Proc) ExitCode() (uint32, error) {
+	var code uint32
+	err := windows.GetExitCodeProcess(p.handle, &code)
+	return code, err
 }
 
 func processAlive(pid int) bool {
@@ -226,20 +271,23 @@ func launchTS3(t *testing.T, exe, work, uri string) *ts3Proc {
 	if pid == 0 {
 		t.Fatalf("PID TS3 introuvable dans la sortie: %q", strings.TrimSpace(string(out)))
 	}
-	proc := &ts3Proc{pid: pid}
+	handle, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
+	if err != nil {
+		t.Fatalf("ouverture processus TS3 %d: %v", pid, err)
+	}
+	proc := &ts3Proc{pid: pid, handle: handle}
 	t.Cleanup(func() {
-		if !processAlive(proc.pid) {
-			return
+		if processAlive(proc.pid) {
+			dataDir := filepath.Join(work, "appdata", "relai")
+			_ = os.WriteFile(filepath.Join(dataDir, "test_quit"), []byte("1"), 0o600)
+			if !waitProcessExit(proc.pid, 4*time.Second) {
+				_ = os.WriteFile(filepath.Join(dataDir, "test_force_exit"), []byte("1"), 0o600)
+				if !waitProcessExit(proc.pid, 5*time.Second) {
+					_ = exec.Command("taskkill", "/F", "/T", "/PID", strconv.Itoa(proc.pid)).Run()
+				}
+			}
 		}
-		dataDir := filepath.Join(work, "appdata", "relai")
-		_ = os.WriteFile(filepath.Join(dataDir, "test_quit"), []byte("1"), 0o600)
-		if waitProcessExit(proc.pid, 4*time.Second) {
-			return
-		}
-		_ = os.WriteFile(filepath.Join(dataDir, "test_force_exit"), []byte("1"), 0o600)
-		if !waitProcessExit(proc.pid, 5*time.Second) {
-			_ = exec.Command("taskkill", "/F", "/T", "/PID", strconv.Itoa(proc.pid)).Run()
-		}
+		_ = windows.CloseHandle(proc.handle)
 	})
 	return proc
 }

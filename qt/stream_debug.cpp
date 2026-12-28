@@ -90,7 +90,7 @@ QWidget* StreamPageUi::buildMyStreamDebugTab(QWidget* parent) {
     myStreamDebugLog_->setMaximumBlockCount(2000);
     myStreamDebugLog_->setLineWrapMode(QPlainTextEdit::NoWrap);
     myStreamDebugLog_->setPlaceholderText(trText("Aucun journal pour le moment."));
-    QFont mono(QStringLiteral("Consolas"));
+    QFont mono(QString::fromLatin1("Consolas"));
     mono.setStyleHint(QFont::Monospace);
     mono.setPointSize(9);
     myStreamDebugLog_->setFont(mono);

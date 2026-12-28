@@ -119,7 +119,7 @@ void StatsChart::paintEvent(QPaintEvent* event) {
     p.setBrush(card);
     p.drawRoundedRect(cardRect, 4.0, 4.0);
 
-    QFont titleFont(QStringLiteral("Segoe UI"));
+    QFont titleFont(QString::fromLatin1("Segoe UI"));
     titleFont.setPointSizeF(9.0);
     titleFont.setWeight(QFont::DemiBold);
     p.setFont(titleFont);
@@ -128,7 +128,7 @@ void StatsChart::paintEvent(QPaintEvent* event) {
     p.drawText(QPointF(12.0, 19.0), titleMetrics.elidedText(title_, Qt::ElideRight, width() - 24));
     if (!unit_.isEmpty()) {
         const int titleWidth = titleMetrics.horizontalAdvance(title_);
-        QFont unitFont(QStringLiteral("Segoe UI"));
+        QFont unitFont(QString::fromLatin1("Segoe UI"));
         unitFont.setPointSizeF(8.0);
         p.setFont(unitFont);
         p.setPen(theme_.muted);
@@ -136,7 +136,7 @@ void StatsChart::paintEvent(QPaintEvent* event) {
     }
 
     // Legende sur une ligne sous le titre, avec la valeur courante.
-    QFont legendFont(QStringLiteral("Segoe UI"));
+    QFont legendFont(QString::fromLatin1("Segoe UI"));
     legendFont.setPointSizeF(8.0);
     p.setFont(legendFont);
     const QFontMetrics legendMetrics(legendFont);
@@ -186,7 +186,7 @@ void StatsChart::paintEvent(QPaintEvent* event) {
     else
         yMax = std::ceil(yMax / 10.0) * 10.0;
 
-    QFont tickFont(QStringLiteral("Segoe UI"));
+    QFont tickFont(QString::fromLatin1("Segoe UI"));
     tickFont.setPointSizeF(7.5);
     p.setFont(tickFont);
     for (int tick = 0; tick <= 2; ++tick) {
@@ -212,7 +212,7 @@ void StatsChart::paintEvent(QPaintEvent* event) {
     }
 
     if (sampleCount_ <= 0) {
-        QFont emptyFont(QStringLiteral("Segoe UI"));
+        QFont emptyFont(QString::fromLatin1("Segoe UI"));
         emptyFont.setPointSizeF(8.5);
         p.setFont(emptyFont);
         p.setPen(theme_.muted);

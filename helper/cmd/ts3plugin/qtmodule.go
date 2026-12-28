@@ -234,13 +234,14 @@ func shutdownQtModule() {
 	qtLifecycleMu.Lock()
 	defer qtLifecycleMu.Unlock()
 	qtCallMu.Lock()
-	shut, old := takeQtDLL()
+	shut, _ := takeQtDLL()
 	setQtActive(false)
 	qtCallMu.Unlock()
 	if shut != nil {
 		_, _ = qtCallProc(shut)
 	}
-	if old != nil {
-		_ = qtReleaseDLL(old)
-	}
+	// Ne pas decharger relai-qt.dll ici : TS3 detruit encore des objets Qt
+	// (polices, styles, widgets) apres ts3plugin_shutdown et leur code ou
+	// leurs litteraux QStringLiteral vivent dans cette DLL. Le module n'est
+	// decharge que lors d'un rechargement explicite (reloadQtModule).
 }

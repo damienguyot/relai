@@ -198,9 +198,11 @@ func TestCoverQtModuleLifecycle(t *testing.T) {
 	qtProcs = f.procs
 	qtDLL = f.dll
 	qtMu.Unlock()
+	releasedBefore := f.released
 	shutdownQtModule()
-	if qtIsActive() || f.calls["relaiqt_shutdown"] == 0 || f.released < 2 {
-		t.Fatalf("shutdownQtModule incomplet: active=%v calls=%v released=%d", qtIsActive(), f.calls, f.released)
+	if qtIsActive() || f.calls["relaiqt_shutdown"] == 0 || f.released != releasedBefore {
+		t.Fatalf("shutdownQtModule incomplet: active=%v calls=%v released=%d (avant %d)",
+			qtIsActive(), f.calls, f.released, releasedBefore)
 	}
 	pluginDir = ""
 	if err := loadQtModule(); err == nil || !strings.Contains(err.Error(), "inconnu") {

@@ -163,6 +163,11 @@ func closeTS3Gracefully(t *testing.T, proc *ts3Proc, dataDir string) {
 		qtLog := readFileString(filepath.Join(dataDir, "qt.log"))
 		return strings.Contains(pluginLog, "plugin arret") && strings.Contains(qtLog, "shutdown termine")
 	})
+	if code, err := proc.ExitCode(); err != nil {
+		t.Fatalf("code de sortie TS3: %v", err)
+	} else if code != 0 {
+		t.Fatalf("TS3 a quitte avec le code 0x%X", code)
+	}
 	verifyNoChildProcess(t, pid, "ffmpeg.exe")
 }
 
