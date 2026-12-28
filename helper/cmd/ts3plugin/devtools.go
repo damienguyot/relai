@@ -119,7 +119,7 @@ func startFullUpdate() {
 	}
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", scriptPath,
 		strconv.Itoa(os.Getpid()), dev, pluginDir, exe)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x00000008 | 0x00000200}
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000} // CREATE_NO_WINDOW
 	if err := commandStarter(cmd); err != nil {
 		if logger != nil {
 			logger.Warn("lancement mise a jour", "err", err)
@@ -161,6 +161,13 @@ func devWatchTick() {
 			logger.Warn("arret force TS3 demande par marqueur")
 		}
 		forceExitFn(0)
+	}
+	if hasMarker(appDataDir, markerTestUpdateCheck) {
+		_ = os.Remove(markerPath(appDataDir, markerTestUpdateCheck))
+		if logger != nil {
+			logger.Info("verification mise a jour demandee par marqueur")
+		}
+		manualUpdateCheckFn()
 	}
 }
 

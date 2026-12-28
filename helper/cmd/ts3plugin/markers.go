@@ -7,19 +7,23 @@ import (
 )
 
 const (
-	markerDebug          = "debug"
-	markerDevDir         = "dev_dir"
-	markerDevQtReload    = "dev_qt_reload"
-	markerDevUpdate      = "dev_update"
-	markerQtProbe        = "qt_probe"
-	markerQtShotDialogs  = "qt_shot_dialogs"
-	markerTestConnectCmd = "test_connect_cmd"
-	markerTestAutoShare  = "test_auto_share"
-	markerTestAutoWatch  = "test_auto_watch"
-	markerTestExitMs     = "test_exit_ms"
-	markerTestNoAudio    = "test_no_audio"
-	markerTestQuit       = "test_quit"
-	markerTestForceExit  = "test_force_exit"
+	markerDebug                 = "debug"
+	markerDevDir                = "dev_dir"
+	markerDevQtReload           = "dev_qt_reload"
+	markerDevUpdate             = "dev_update"
+	markerQtProbe               = "qt_probe"
+	markerQtShotDialogs         = "qt_shot_dialogs"
+	markerTestConnectCmd        = "test_connect_cmd"
+	markerTestAutoShare         = "test_auto_share"
+	markerTestAutoWatch         = "test_auto_watch"
+	markerTestExitMs            = "test_exit_ms"
+	markerTestNoAudio           = "test_no_audio"
+	markerTestQuit              = "test_quit"
+	markerTestForceExit         = "test_force_exit"
+	markerTestUpdateBaseURL     = "test_update_base_url"
+	markerTestUpdateAutoConfirm = "test_update_auto_confirm"
+	markerTestUpdateNoRelaunch  = "test_update_no_relaunch"
+	markerTestUpdateCheck       = "test_update_check"
 	// markerTestDataDir est lu dans le dossier du plugin (a cote de relai.dll),
 	// pas dans le dossier de donnees : il permet aux tests E2E d'isoler les
 	// donnees Relai quand le client TS3 est lance via ShellExecute avec un

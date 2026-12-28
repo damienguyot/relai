@@ -1,8 +1,10 @@
 package main
 
 import (
+	"net/url"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"relai/helper/internal/desktop"
@@ -28,12 +30,42 @@ func loadTestHooks(dataDir string) {
 	if hasMarker(dataDir, markerTestNoAudio) {
 		_ = os.Setenv("RELAI_TEST_NO_AUDIO", "1")
 	}
+	applyTestUpdateBaseURL(dataDir)
+	if hasMarker(dataDir, markerTestUpdateAutoConfirm) {
+		updateDialogFunc = testUpdateDialog
+	}
 	hooks.connectCmd = readMarker(dataDir, markerTestConnectCmd)
 	hooks.autoShare = readMarker(dataDir, markerTestAutoShare)
 	hooks.autoWatch = hasMarker(dataDir, markerTestAutoWatch)
 	if ms, err := strconv.Atoi(readMarker(dataDir, markerTestExitMs)); err == nil && ms >= 2000 && ms <= 180000 {
 		time.AfterFunc(time.Duration(ms)*time.Millisecond, func() { os.Exit(0) })
 	}
+}
+
+// applyTestUpdateBaseURL redirige les appels de mise a jour vers un serveur
+// HTTP local simule (tests E2E uniquement, mode dev actif).
+func applyTestUpdateBaseURL(dataDir string) {
+	raw := strings.TrimRight(readMarker(dataDir, markerTestUpdateBaseURL), "/")
+	if raw == "" {
+		return
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" ||
+		parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" || parsed.Path != "" {
+		if logger != nil {
+			logger.Warn("test_update_base_url ignore", "url", raw)
+		}
+		return
+	}
+	updateLatestReleaseURL = raw + "/repos/damienguyot/relai/releases/latest"
+	updateDownloadBaseURL = raw + "/releases/download"
+}
+
+func testUpdateDialog(title, _ string, confirm bool) bool {
+	if logger != nil {
+		logger.Info("test update dialog", "title", title, "confirm", confirm)
+	}
+	return true
 }
 
 // onSessionConnected applique les hooks de test a une session TS6 connectee.

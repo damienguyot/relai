@@ -120,6 +120,11 @@ func launchUpdateInstaller(stage string) error {
 	if err != nil || exe == "" {
 		exe = `C:\Program Files\TeamSpeak 3 Client\ts3client_win64.exe`
 	}
+	if appDataDir != "" && devModeEnabled(appDataDir) && hasMarker(appDataDir, markerTestUpdateNoRelaunch) {
+		// Les tests E2E verifient la copie du package par le script sans
+		// relancer un vrai client TS3 hors du profil isole.
+		exe = filepath.Join(appDataDir, "relai-e2e-relaunch-disabled")
+	}
 	scriptPath := filepath.Join(appDataDir, "install_update.ps1")
 	if err := os.WriteFile(scriptPath, []byte(updateInstallScript), 0o600); err != nil {
 		return err
@@ -127,7 +132,7 @@ func launchUpdateInstaller(stage string) error {
 	logPath := filepath.Join(appDataDir, "update.log")
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
 		"-File", scriptPath, strconv.Itoa(os.Getpid()), stage, pluginDir, exe, logPath)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x00000008 | 0x00000200}
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000} // CREATE_NO_WINDOW
 	if err := commandStarter(cmd); err != nil {
 		return fmt.Errorf("lancement de l'installation : %w", err)
 	}

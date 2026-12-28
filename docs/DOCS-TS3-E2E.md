@@ -70,10 +70,15 @@ Tests réels exécutés avec `-tags ts3e2e` dans `helper/integration` :
 - `TestRealTS3PublishWatchFlow` : publication automatique depuis TS3 et visionnage par un client Go/Pion avec décodage d'une trame VP8.
 - `TestRealTS3UISmokeAndOptions` : onglet `Stream (Relai v1.1.0)`, ouverture des réglages via l'interface, présence et valeur par défaut du toggle d'alerte de mise à jour, désactivation, persistance dans `config.json`, capture d'écran, fermeture propre de TeamSpeak 3 sans processus orphelin.
 - `TestRealTS3UIPublishFlow` : partage lancé depuis le dialogue Qt réel, découverte et visionnage par un spectateur Go/Pion, décodage d'une image VP8, arrêt via le bouton de l'interface et disparition du flux.
+- `TestRealTS3UIUpdateFlow` : un serveur HTTP local simule l'API GitHub et les téléchargements de release avec un package `relai.zip` construit localement à partir de `dist\relai`; l'alerte de mise à jour apparaît dans l'onglet Stream, la vérification manuelle télécharge le checksum et l'archive, vérifie le SHA256, extrait, valide et lance le script d'installation ; le test vérifie que le package local a été copié dans le dossier plugins isolé et que TS3 s'est arrêté proprement. Le relancement réel de TS3 par le script est neutralisé par le marqueur de test `test_update_no_relaunch`.
+
+Pour rejouer uniquement certains tests : `RELAI_TEST_TS3_RUN=TestRealTS3UIUpdateFlow scripts\relai.bat test-ts3 run`.
 
 Le pont de test Qt (`qt/qt_e2e.cpp`) n'est actif que si le marqueur `test_e2e` existe dans le dossier de données du profil de test. Il permet de lire l'état des widgets et de cliquer/sélectionner des contrôles de l'interface Relai, sans modifier le client TeamSpeak.
 
-Les marqueurs de test ne sont lus que si le mode développement est actif (`dev_dir` non vide dans le dossier de données ou build tag `relaidev`). Les fichiers `test_data_dir`, `test_no_audio`, `test_quit`, `test_force_exit`, `test_exit_ms` et `test_e2e` sont posés uniquement dans les dossiers temporaires des tests.
+Les marqueurs de test ne sont lus que si le mode développement est actif (`dev_dir` non vide dans le dossier de données ou build tag `relaidev`). Les fichiers `test_data_dir`, `test_no_audio`, `test_quit`, `test_force_exit`, `test_exit_ms`, `test_e2e` et les marqueurs de mise à jour (`test_update_base_url`, `test_update_auto_confirm`, `test_update_no_relaunch`, `test_update_check`) sont posés uniquement dans les dossiers temporaires des tests.
+
+Limite de la mise à jour E2E : le téléchargement réel depuis GitHub et le relancement réel de TeamSpeak après installation ne sont pas exercés par la suite ; le package local, le checksum, l'extraction, la copie par le script d'installation et l'arrêt propre sont couverts.
 
 ## Audio muet
 

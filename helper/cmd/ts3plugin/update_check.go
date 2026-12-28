@@ -20,7 +20,11 @@ const (
 	maxUpdateZipBytes          = 256 * 1024 * 1024
 )
 
-var updateHTTPClient = &http.Client{Timeout: 15 * time.Second}
+var (
+	updateHTTPClient       = &http.Client{Timeout: 15 * time.Second}
+	updateLatestReleaseURL = relaiGitHubLatestReleaseURL
+	updateDownloadBaseURL  = relaiGitHubDownloadBaseURL
+)
 
 type versionNumber struct {
 	major int
@@ -125,7 +129,7 @@ type githubLatestRelease struct {
 }
 
 func fetchLatestReleaseTag(ctx context.Context) (releaseTag, error) {
-	body, err := fetchGitHubBytes(ctx, relaiGitHubLatestReleaseURL, maxReleaseJSONBytes)
+	body, err := fetchGitHubBytes(ctx, updateLatestReleaseURL, maxReleaseJSONBytes)
 	if err != nil {
 		return releaseTag{}, err
 	}
@@ -175,7 +179,7 @@ func requestGitHub(ctx context.Context, target string) (*http.Response, error) {
 }
 
 func releaseAssetURL(tag releaseTag, asset string) string {
-	return relaiGitHubDownloadBaseURL + "/" + url.PathEscape(tag.raw) + "/" + url.PathEscape(asset)
+	return updateDownloadBaseURL + "/" + url.PathEscape(tag.raw) + "/" + url.PathEscape(asset)
 }
 
 func checkForUpdate(ctx context.Context) (updateCheckResult, error) {

@@ -301,6 +301,9 @@ func TestManualUpdateCheckInstallsAfterConfirmation(t *testing.T) {
 	if startedCmd == nil || quit != 1 {
 		t.Fatalf("installation non lancee: cmd=%v quit=%d", startedCmd, quit)
 	}
+	if startedCmd.SysProcAttr == nil || startedCmd.SysProcAttr.CreationFlags != 0x08000000 {
+		t.Fatalf("lancement PowerShell doit utiliser CREATE_NO_WINDOW: %+v", startedCmd.SysProcAttr)
+	}
 	if _, err := os.Stat(filepath.Join(appDataDir, "install_update.ps1")); err != nil {
 		t.Fatalf("script d'installation absent: %v", err)
 	}

@@ -2,7 +2,9 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -69,10 +71,12 @@ func TestTestQuitMarkerRequestsShutdown(t *testing.T) {
 	oldDir := appDataDir
 	oldQuit := requestTS3QuitFn
 	oldExit := forceExitFn
+	oldManual := manualUpdateCheckFn
 	t.Cleanup(func() {
 		appDataDir = oldDir
 		requestTS3QuitFn = oldQuit
 		forceExitFn = oldExit
+		manualUpdateCheckFn = oldManual
 	})
 	dir := t.TempDir()
 	appDataDir = dir
@@ -80,16 +84,18 @@ func TestTestQuitMarkerRequestsShutdown(t *testing.T) {
 	requestTS3QuitFn = func() { calls++ }
 	exitCalls := 0
 	forceExitFn = func(int) { exitCalls++ }
+	manualCalls := 0
+	manualUpdateCheckFn = func() { manualCalls++ }
 	devWatchTick()
-	if calls != 0 || exitCalls != 0 {
-		t.Fatalf("arrets demandes sans marqueur: quit=%d exit=%d", calls, exitCalls)
+	if calls != 0 || exitCalls != 0 || manualCalls != 0 {
+		t.Fatalf("arrets demandes sans marqueur: quit=%d exit=%d update=%d", calls, exitCalls, manualCalls)
 	}
 	if err := os.WriteFile(filepath.Join(dir, markerTestQuit), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	devWatchTick()
-	if calls != 1 || exitCalls != 0 {
-		t.Fatalf("arret demande: quit=%d exit=%d", calls, exitCalls)
+	if calls != 1 || exitCalls != 0 || manualCalls != 0 {
+		t.Fatalf("arret demande: quit=%d exit=%d update=%d", calls, exitCalls, manualCalls)
 	}
 	if _, err := os.Stat(filepath.Join(dir, markerTestQuit)); !os.IsNotExist(err) {
 		t.Fatal("marqueur test_quit non supprime")
@@ -98,14 +104,87 @@ func TestTestQuitMarkerRequestsShutdown(t *testing.T) {
 		t.Fatal(err)
 	}
 	devWatchTick()
-	if calls != 1 || exitCalls != 1 {
-		t.Fatalf("arret force demande: quit=%d exit=%d", calls, exitCalls)
+	if calls != 1 || exitCalls != 1 || manualCalls != 0 {
+		t.Fatalf("arret force demande: quit=%d exit=%d update=%d", calls, exitCalls, manualCalls)
 	}
 	if _, err := os.Stat(filepath.Join(dir, markerTestForceExit)); !os.IsNotExist(err) {
 		t.Fatal("marqueur test_force_exit non supprime")
 	}
+	if err := os.WriteFile(filepath.Join(dir, markerTestUpdateCheck), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	devWatchTick()
-	if calls != 1 || exitCalls != 1 {
-		t.Fatalf("arrets demandes deux fois: quit=%d exit=%d", calls, exitCalls)
+	if calls != 1 || exitCalls != 1 || manualCalls != 1 {
+		t.Fatalf("verification mise a jour demandee: quit=%d exit=%d update=%d", calls, exitCalls, manualCalls)
+	}
+	if _, err := os.Stat(filepath.Join(dir, markerTestUpdateCheck)); !os.IsNotExist(err) {
+		t.Fatal("marqueur test_update_check non supprime")
+	}
+	devWatchTick()
+	if calls != 1 || exitCalls != 1 || manualCalls != 1 {
+		t.Fatalf("arrets demandes deux fois: quit=%d exit=%d update=%d", calls, exitCalls, manualCalls)
+	}
+}
+
+func TestUpdateTestHooksOverrideEndpointsDialogAndRelaunch(t *testing.T) {
+	oldLatest, oldDownload := updateLatestReleaseURL, updateDownloadBaseURL
+	oldDialog := updateDialogFunc
+	oldApp, oldPlugin := appDataDir, pluginDir
+	oldStarter, oldQuit, oldDelay := commandStarter, requestTS3QuitFn, fullUpdateDelay
+	t.Cleanup(func() {
+		updateLatestReleaseURL, updateDownloadBaseURL = oldLatest, oldDownload
+		updateDialogFunc = oldDialog
+		appDataDir, pluginDir = oldApp, oldPlugin
+		commandStarter, requestTS3QuitFn, fullUpdateDelay = oldStarter, oldQuit, oldDelay
+	})
+	updateLatestReleaseURL, updateDownloadBaseURL = relaiGitHubLatestReleaseURL, relaiGitHubDownloadBaseURL
+
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, markerDevDir), []byte(t.TempDir()), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, markerTestUpdateBaseURL), []byte("http://127.0.0.1:4567/path"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	loadTestHooks(dir)
+	if updateLatestReleaseURL != relaiGitHubLatestReleaseURL || updateDownloadBaseURL != relaiGitHubDownloadBaseURL {
+		t.Fatalf("URL invalide acceptee: latest=%q download=%q", updateLatestReleaseURL, updateDownloadBaseURL)
+	}
+	if err := os.WriteFile(filepath.Join(dir, markerTestUpdateBaseURL), []byte("http://127.0.0.1:4567/\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, markerTestUpdateAutoConfirm), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, markerTestUpdateNoRelaunch), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	loadTestHooks(dir)
+	if updateLatestReleaseURL != "http://127.0.0.1:4567/repos/damienguyot/relai/releases/latest" ||
+		updateDownloadBaseURL != "http://127.0.0.1:4567/releases/download" {
+		t.Fatalf("URL surchargees: latest=%q download=%q", updateLatestReleaseURL, updateDownloadBaseURL)
+	}
+	if !updateDialogFunc("test", "texte", true) {
+		t.Fatal("dialogue de test doit confirmer")
+	}
+
+	appDataDir = dir
+	pluginDir = t.TempDir()
+	fullUpdateDelay = 0
+	requestTS3QuitFn = func() {}
+	var started *exec.Cmd
+	commandStarter = func(cmd *exec.Cmd) error {
+		started = cmd
+		return nil
+	}
+	if err := launchUpdateInstaller(t.TempDir()); err != nil {
+		t.Fatalf("lancement installateur: %v", err)
+	}
+	if started == nil {
+		t.Fatal("installateur non lance")
+	}
+	args := strings.Join(started.Args, " ")
+	if !strings.Contains(args, "relai-e2e-relaunch-disabled") {
+		t.Fatalf("relaunch non neutralise: %q", args)
 	}
 }

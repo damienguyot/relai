@@ -44,7 +44,7 @@ func TestTs3E2EEnvironmentWiring(t *testing.T) {
 	if strings.Contains(doc, "docs/dev") {
 		t.Error("la documentation publique ne doit pas referencer docs/dev")
 	}
-	for _, want := range []string{"-localconfig", "-configname=", "test_data_dir", "test_quit", "test_force_exit", "test_no_audio", "prepare_ts6_server_db.py", "muet"} {
+	for _, want := range []string{"-localconfig", "-configname=", "test_data_dir", "test_quit", "test_force_exit", "test_no_audio", "prepare_ts6_server_db.py", "TestRealTS3UIUpdateFlow", "test_update_base_url", "muet"} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("docs/DOCS-TS3-E2E.md doit documenter %q", want)
 		}

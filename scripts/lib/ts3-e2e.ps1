@@ -417,7 +417,9 @@ switch ($script:Action) {
             New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
             $env:RELAI_TEST_ARTIFACTS_DIR = $artifacts
             Info "artefacts : $artifacts"
-            Invoke-GoTest 'TestTS6ServerReady|TestRealTS3'
+            $runPattern = 'TestTS6ServerReady|TestRealTS3'
+            if ($env:RELAI_TEST_TS3_RUN) { $runPattern = $env:RELAI_TEST_TS3_RUN }
+            Invoke-GoTest $runPattern
         } finally {
             if ($startedLocal) { Stop-LocalServer }
         }
