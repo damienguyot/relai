@@ -46,7 +46,7 @@ func extractUpdateZip(zipPath, destRoot string, limits updateZipLimits) error {
 		if err != nil {
 			return err
 		}
-		if strings.HasSuffix(entry.Name, "/") || entry.FileInfo().IsDir() {
+		if strings.HasSuffix(entry.Name, "/") || strings.HasSuffix(entry.Name, "\\") || entry.FileInfo().IsDir() {
 			if err := os.MkdirAll(target, 0o700); err != nil {
 				return err
 			}
@@ -99,16 +99,32 @@ func extractZipEntry(entry *zip.File, target string, maxBytes int64) error {
 	return nil
 }
 
-func safeZipTarget(root, name string) (string, error) {
-	if name == "" || strings.ContainsRune(name, '\x00') || strings.Contains(name, "\\") {
+func normalizeZipEntryName(name string) (string, error) {
+	if name == "" || strings.ContainsRune(name, '\x00') {
 		return "", fmt.Errorf("nom d'entree zip refuse : %q", name)
 	}
-	if strings.HasPrefix(name, "/") || strings.Contains(name, ":") {
+	// Certains outils Windows (Compress-Archive, archives manuelles) separent
+	// les segments par un antislash : on normalise avant de valider.
+	normalized := strings.ReplaceAll(name, "\\", "/")
+	if strings.HasPrefix(normalized, "/") || strings.Contains(normalized, ":") {
 		return "", fmt.Errorf("chemin zip absolu refuse : %q", name)
 	}
-	clean := path.Clean(name)
+	for _, part := range strings.Split(normalized, "/") {
+		if part == ".." {
+			return "", fmt.Errorf("chemin zip hors dossier refuse : %q", name)
+		}
+	}
+	clean := path.Clean(normalized)
 	if clean == "." || clean == ".." || strings.HasPrefix(clean, "../") {
 		return "", fmt.Errorf("chemin zip hors dossier refuse : %q", name)
+	}
+	return clean, nil
+}
+
+func safeZipTarget(root, name string) (string, error) {
+	clean, err := normalizeZipEntryName(name)
+	if err != nil {
+		return "", err
 	}
 	target := filepath.Join(root, filepath.FromSlash(clean))
 	rel, err := filepath.Rel(root, target)

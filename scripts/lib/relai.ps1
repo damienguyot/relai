@@ -392,7 +392,28 @@ function Invoke-Package {
     if (Test-Path -LiteralPath $release) { Remove-Item -LiteralPath $release -Recurse -Force }
     New-Item -ItemType Directory -Path $release | Out-Null
     $zip = Join-Path $release 'relai.zip'
-    Compress-Archive -Path (Join-Path $distDir '*') -DestinationPath $zip -Force
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $base = (Resolve-Path -LiteralPath $distDir).Path
+    if ($base.EndsWith('\')) { $base = $base.Substring(0, $base.Length - 1) }
+    $archive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        Get-ChildItem -LiteralPath $distDir -Recurse -File | Sort-Object FullName | ForEach-Object {
+            $rel = $_.FullName.Substring($base.Length + 1).Replace('\', '/')
+            [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $archive, $_.FullName, $rel, [System.IO.Compression.CompressionLevel]::Optimal)
+        }
+    } finally {
+        $archive.Dispose()
+    }
+    $verify = [System.IO.Compression.ZipFile]::OpenRead($zip)
+    try {
+        foreach ($entry in $verify.Entries) {
+            if ($entry.FullName.Contains('\')) { Fail "Chemin d'entree zip non portable : $($entry.FullName)" }
+        }
+    } finally {
+        $verify.Dispose()
+    }
     $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
     Set-Content -LiteralPath (Join-Path $release 'relai.zip.sha256') -Value ($hash + '  relai.zip') -Encoding ASCII
     Write-Host 'Release : dist\release\relai.zip et dist\release\relai.zip.sha256'

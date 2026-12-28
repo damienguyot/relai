@@ -444,6 +444,33 @@ func TestExtractUpdateZipValidatesPathsAndLayout(t *testing.T) {
 	}
 }
 
+func TestExtractUpdateZipAcceptsWindowsSeparators(t *testing.T) {
+	root := t.TempDir()
+	stage := filepath.Join(root, "stage")
+	zipPath := filepath.Join(root, "windows.zip")
+	zipData := buildUpdateZip(t, map[string]string{
+		"relai.dll":                 "fake-dll",
+		"relai-qt.dll":              "fake-qt",
+		`relai\relai-audio.exe`:     "fake-audio",
+		`relai\ffmpeg.exe`:          "fake-ffmpeg",
+		`relai\relai-video.dll`:     "fake-video",
+		`relai\stream-starting.mp3`: "fake-mp3",
+	})
+	if err := os.WriteFile(zipPath, zipData, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := extractUpdateZip(zipPath, stage, defaultUpdateZipLimits); err != nil {
+		t.Fatalf("archive a separateurs Windows refusee: %v", err)
+	}
+	if err := validateUpdateStage(stage); err != nil {
+		t.Fatalf("stage Windows refuse: %v", err)
+	}
+	data, err := os.ReadFile(filepath.Join(stage, "relai", "ffmpeg.exe")) //nolint:gosec // fichier temporaire du harnais de test
+	if err != nil || string(data) != "fake-ffmpeg" {
+		t.Fatalf("contenu extrait = %q err=%v", data, err)
+	}
+}
+
 func TestExtractUpdateZipRejectsSymlinkAndMissingFiles(t *testing.T) {
 	root := t.TempDir()
 	var buf bytes.Buffer
