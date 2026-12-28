@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	updateE2ETag           = "v1.2.0-ts3.6.2"
+	updateE2ETag           = "v1.3.0-ts3.6.2"
 	updateE2EMarkerRel     = "relai/update-e2e-marker.txt"
 	updateE2EMarkerContent = "relai-local-update-package"
 )
@@ -144,7 +144,7 @@ func TestRealTS3UIUpdateFlow(t *testing.T) {
 		t.Fatalf("pont E2E Qt inactif: %v", data)
 	}
 
-	wantAlert := "Stream (Relai v1.1.0 - Mise à jour disponible sur GitHub (v1.2.0))"
+	wantAlert := "Stream (Relai v1.2.0 - Mise à jour disponible sur GitHub (v1.3.0))"
 	waitForCondition(t, 30*time.Second, "alerte de mise a jour visible dans l'onglet Stream", func() bool {
 		tabs := snapshotEntries(client.snapshot(t), "tabs")
 		return len(tabs) >= 2 && tabs[1]["text"] == wantAlert
@@ -228,5 +228,5 @@ func TestRealTS3UIUpdateFlow(t *testing.T) {
 	if !strings.HasPrefix(userAgent, "Relai/") || !strings.Contains(accept, "application/vnd.github+json") {
 		t.Fatalf("entetes HTTP inattendus: UA=%q Accept=%q", userAgent, accept)
 	}
-	t.Logf("mise a jour E2E validee: alerte v1.2.0, package local verifie (sha256, zip, copie), arret propre")
+	t.Logf("mise a jour E2E validee: alerte v1.3.0, package local verifie (sha256, zip, copie), arret propre")
 }

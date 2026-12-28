@@ -598,10 +598,10 @@ __declspec(dllexport) void relaiqt_free(char* ptr) {
 // ---------- Exports plugin TeamSpeak 3 ----------
 
 __declspec(dllexport) const char* ts3plugin_name(void) {
-    return "Relai v1.1.0";
+    return "Relai v1.2.0";
 }
 __declspec(dllexport) const char* ts3plugin_version(void) {
-    return "1.1.0";
+    return "1.2.0";
 }
 __declspec(dllexport) int ts3plugin_apiVersion(void) {
     return 26;

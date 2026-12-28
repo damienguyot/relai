@@ -54,7 +54,7 @@ int main(int argc, char** argv) {
     memset(&funcs, 0, sizeof(funcs));
     set_functions(funcs);
     set_functions(funcs);
-    CHECK(strcmp(name(), "Relai v1.1.0") == 0);
+    CHECK(strcmp(name(), "Relai v1.2.0") == 0);
 
     BOOL freed = FreeLibrary(mod);
     CHECK(freed);
@@ -65,7 +65,7 @@ int main(int argc, char** argv) {
         NameFn name_after = NULL;
         CHECK(load_proc(remaining, "ts3plugin_name", &name_after, sizeof(name_after)));
         if (name_after) {
-            CHECK(strcmp(name_after(), "Relai v1.1.0") == 0);
+            CHECK(strcmp(name_after(), "Relai v1.2.0") == 0);
         }
     }
     if (failures == 0) {

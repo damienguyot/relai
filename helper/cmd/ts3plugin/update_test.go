@@ -102,16 +102,16 @@ func TestParseReleaseTagAndVersionOrder(t *testing.T) {
 }
 
 func TestEvaluateUpdateChecksTSVersionThenPlugin(t *testing.T) {
-	current, _ := parseVersionNumber("1.1.0")
+	current, _ := parseVersionNumber("1.2.0")
 	localTS, _ := parseVersionNumber("3.6.2")
 	cases := []struct {
 		tag  string
 		want updateStatus
 	}{
-		{"v1.2.0-ts3.6.2", updateAvailable},
-		{"v1.1.0-ts3.6.2", updateUpToDate},
+		{"v1.3.0-ts3.6.2", updateAvailable},
+		{"v1.2.0-ts3.6.2", updateUpToDate},
 		{"v1.0.9-ts3.6.2", updateUpToDate},
-		{"v1.2.0-ts3.6.3", updateIncompatibleTS},
+		{"v1.3.0-ts3.6.3", updateIncompatibleTS},
 		{"v1.10.0-ts3.6.2", updateAvailable},
 	}
 	for _, tc := range cases {
@@ -129,8 +129,8 @@ func TestHardcodedGitHubURLs(t *testing.T) {
 	if relaiGitHubLatestReleaseURL != "https://api.github.com/repos/damienguyot/relai/releases/latest" {
 		t.Fatalf("URL API = %q", relaiGitHubLatestReleaseURL)
 	}
-	tag := mustReleaseTag(t, "v1.2.0-ts3.6.2")
-	want := "https://github.com/damienguyot/relai/releases/download/v1.2.0-ts3.6.2/relai.zip"
+	tag := mustReleaseTag(t, "v1.3.0-ts3.6.2")
+	want := "https://github.com/damienguyot/relai/releases/download/v1.3.0-ts3.6.2/relai.zip"
 	if got := releaseAssetURL(tag, "relai.zip"); got != want {
 		t.Fatalf("URL archive = %q, attendu %q", got, want)
 	}
@@ -142,13 +142,13 @@ func TestCheckForUpdateQueriesGitHub(t *testing.T) {
 		seenURL = r.URL.String()
 		seenUA = r.Header.Get("User-Agent")
 		seenAccept = r.Header.Get("Accept")
-		return httpResponse(http.StatusOK, `{"tag_name":"v1.2.0-ts3.6.2","draft":false,"prerelease":false}`), nil
+		return httpResponse(http.StatusOK, `{"tag_name":"v1.3.0-ts3.6.2","draft":false,"prerelease":false}`), nil
 	})
 	result, err := checkForUpdate(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Status != updateAvailable || result.Latest.plugin.String() != "1.2.0" || result.Latest.ts.String() != "3.6.2" {
+	if result.Status != updateAvailable || result.Latest.plugin.String() != "1.3.0" || result.Latest.ts.String() != "3.6.2" {
 		t.Fatalf("resultat = %+v", result)
 	}
 	if seenURL != relaiGitHubLatestReleaseURL || !strings.HasPrefix(seenUA, "Relai/") || seenAccept == "" {
@@ -190,15 +190,15 @@ func TestUpdateAlertStateAndPreference(t *testing.T) {
 	ui := &countingNotifier{}
 	r.attachUI(ui)
 	ui.count.Store(0)
-	r.applyUpdateAlertResult(updateCheckResult{Status: updateAvailable, Latest: mustReleaseTag(t, "v1.2.0-ts3.6.2")})
-	if got := r.updateVersionForState(); got != "1.2.0" {
+	r.applyUpdateAlertResult(updateCheckResult{Status: updateAvailable, Latest: mustReleaseTag(t, "v1.3.0-ts3.6.2")})
+	if got := r.updateVersionForState(); got != "1.3.0" {
 		t.Fatalf("version d'alerte = %q", got)
 	}
 	if ui.count.Load() != 1 {
 		t.Fatalf("notifications = %d", ui.count.Load())
 	}
 	st := stateFromSnapshot(native.Snapshot{}, config.Default(), r.updateVersionForState())
-	if st.PluginVersion != pluginVersion || !st.ShowUpdateAlert || st.UpdateVersion != "1.2.0" {
+	if st.PluginVersion != pluginVersion || !st.ShowUpdateAlert || st.UpdateVersion != "1.3.0" {
 		t.Fatalf("etat Qt = %+v", st)
 	}
 	off := false
@@ -221,7 +221,7 @@ func TestUpdateAlertStateAndPreference(t *testing.T) {
 
 func TestStartupUpdateCheckStoresResultAndHonorsPreference(t *testing.T) {
 	withUpdateTransport(t, func(*http.Request) (*http.Response, error) {
-		return httpResponse(http.StatusOK, `{"tag_name":"v1.2.0-ts3.6.2"}`), nil
+		return httpResponse(http.StatusOK, `{"tag_name":"v1.3.0-ts3.6.2"}`), nil
 	})
 	r := newHostRouter(t.TempDir())
 	t.Cleanup(r.closeAll)
@@ -230,14 +230,14 @@ func TestStartupUpdateCheckStoresResultAndHonorsPreference(t *testing.T) {
 	for r.updateVersionForState() == "" && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)
 	}
-	if got := r.updateVersionForState(); got != "1.2.0" {
+	if got := r.updateVersionForState(); got != "1.3.0" {
 		t.Fatalf("resultat demarrage = %q", got)
 	}
 
 	var calls atomic.Int32
 	withUpdateTransport(t, func(*http.Request) (*http.Response, error) {
 		calls.Add(1)
-		return httpResponse(http.StatusOK, `{"tag_name":"v1.2.0-ts3.6.2"}`), nil
+		return httpResponse(http.StatusOK, `{"tag_name":"v1.3.0-ts3.6.2"}`), nil
 	})
 	r2 := newHostRouter(t.TempDir())
 	t.Cleanup(r2.closeAll)
@@ -254,7 +254,7 @@ func TestManualUpdateCheckInstallsAfterConfirmation(t *testing.T) {
 	zipData := validUpdateZip(t)
 	sum := sha256.Sum256(zipData)
 	checksum := hex.EncodeToString(sum[:])
-	tag := "v1.2.0-ts3.6.2"
+	tag := "v1.3.0-ts3.6.2"
 	withUpdateTransport(t, func(r *http.Request) (*http.Response, error) {
 		switch r.URL.String() {
 		case relaiGitHubLatestReleaseURL:
@@ -311,7 +311,7 @@ func TestManualUpdateCheckInstallsAfterConfirmation(t *testing.T) {
 	if !strings.Contains(args, pluginDir) || !strings.Contains(args, "update-stage-") {
 		t.Fatalf("arguments du script = %q", args)
 	}
-	if r.updateVersionForState() != "1.2.0" {
+	if r.updateVersionForState() != "1.3.0" {
 		t.Fatalf("etat d'alerte apres verification manuelle = %q", r.updateVersionForState())
 	}
 	stages, _ := filepath.Glob(filepath.Join(appDataDir, "update-stage-*"))
@@ -322,7 +322,7 @@ func TestManualUpdateCheckInstallsAfterConfirmation(t *testing.T) {
 
 func TestManualUpdateCheckCancelledClosesPopup(t *testing.T) {
 	withUpdateTransport(t, func(*http.Request) (*http.Response, error) {
-		return httpResponse(http.StatusOK, `{"tag_name":"v1.2.0-ts3.6.2"}`), nil
+		return httpResponse(http.StatusOK, `{"tag_name":"v1.3.0-ts3.6.2"}`), nil
 	})
 	savedDialog := updateDialogFunc
 	savedStarter := commandStarter
@@ -352,8 +352,8 @@ func TestManualUpdateCheckReportsUpToDateAndIncompatible(t *testing.T) {
 		tag        string
 		wantInText string
 	}{
-		{"v1.1.0-ts3.6.2", "à jour"},
-		{"v1.2.0-ts3.6.3", "incompatible"},
+		{"v1.2.0-ts3.6.2", "à jour"},
+		{"v1.3.0-ts3.6.3", "incompatible"},
 	} {
 		t.Run(tc.tag, func(t *testing.T) {
 			withUpdateTransport(t, func(*http.Request) (*http.Response, error) {
@@ -394,7 +394,7 @@ func TestApplyReleaseUpdateRejectsBadChecksum(t *testing.T) {
 		t.Fatal("installation ne doit pas demarrer avec un mauvais checksum")
 		return nil
 	}
-	err := applyReleaseUpdate(context.Background(), mustReleaseTag(t, "v1.2.0-ts3.6.2"))
+	err := applyReleaseUpdate(context.Background(), mustReleaseTag(t, "v1.3.0-ts3.6.2"))
 	if err == nil || !strings.Contains(err.Error(), "checksum") {
 		t.Fatalf("erreur checksum attendue: %v", err)
 	}
