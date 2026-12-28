@@ -128,7 +128,7 @@ func refBuildCommand(name string, kv ...[2]string) string {
 
 func TestWireDifferential(t *testing.T) {
 	alphabet := []string{"a", "Z", "0", "_", " ", "=", "\\", "/", "|", "\r", "\n", "\x00", "\t", "\x01", "\x7f", "é"}
-	rng := rand.New(rand.NewSource(42))
+	rng := rand.New(rand.NewSource(42)) //nolint:gosec // RNG deterministe de test, pas un usage cryptographique
 	for range 2000 {
 		var sb strings.Builder
 		n := rng.Intn(40)

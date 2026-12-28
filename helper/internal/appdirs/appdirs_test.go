@@ -44,7 +44,7 @@ func TestResolveDataDirMigratesPreviousTS3ScreenshareFiles(t *testing.T) {
 		t.Fatalf("resolveDataDirIn = %q, attendu %q", got, want)
 	}
 	for _, name := range []string{"config.json", "dev_dir"} {
-		data, err := os.ReadFile(filepath.Join(want, name))
+		data, err := os.ReadFile(filepath.Join(want, name)) //nolint:gosec // config.json dans un dossier temporaire de test
 		if err != nil {
 			t.Fatalf("fichier migre %s: %v", name, err)
 		}
@@ -77,7 +77,7 @@ func TestResolveDataDirMigratesOlderLegacyShareAsFallback(t *testing.T) {
 	if got != want {
 		t.Fatalf("resolveDataDirIn = %q, attendu %q", got, want)
 	}
-	data, err := os.ReadFile(filepath.Join(want, "config.json"))
+	data, err := os.ReadFile(filepath.Join(want, "config.json")) //nolint:gosec // config.json dans un dossier temporaire de test
 	if err != nil || string(data) != `{"volume":30}` {
 		t.Fatalf("migration TS6Share = %q err=%v", data, err)
 	}
@@ -100,7 +100,7 @@ func TestResolveDataDirMigratesOlderLegacyShareAsFallback(t *testing.T) {
 	if got := resolveDataDirIn(base2); got != filepath.Join(base2, DataDirName) {
 		t.Fatalf("resolveDataDirIn = %q", got)
 	}
-	data, err = os.ReadFile(filepath.Join(base2, DataDirName, "config.json"))
+	data, err = os.ReadFile(filepath.Join(base2, DataDirName, "config.json")) //nolint:gosec // config.json dans un dossier temporaire de test
 	if err != nil || string(data) != `{"volume":70}` {
 		t.Fatalf("priorite migration = %q err=%v", data, err)
 	}
@@ -125,7 +125,7 @@ func TestResolveDataDirKeepsExistingNewDirectory(t *testing.T) {
 	if got := resolveDataDirIn(base); got != dir {
 		t.Fatalf("resolveDataDirIn = %q, attendu %q", got, dir)
 	}
-	data, err := os.ReadFile(filepath.Join(dir, "config.json"))
+	data, err := os.ReadFile(filepath.Join(dir, "config.json")) //nolint:gosec // config.json dans un dossier temporaire de test
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -25,7 +25,7 @@ func openGitHubRepo() {
 	}
 	shell32 := syscall.NewLazyDLL("shell32.dll")
 	proc := shell32.NewProc("ShellExecuteW")
-	r, _, _ := proc.Call(0, uintptr(unsafe.Pointer(verb)), uintptr(unsafe.Pointer(target)), 0, 0, 1)
+	r, _, _ := proc.Call(0, uintptr(unsafe.Pointer(verb)), uintptr(unsafe.Pointer(target)), 0, 0, 1) //nolint:gosec // appel Win32 ShellExecuteW verifie, chaines locales
 	if r <= 32 && logger != nil {
 		logger.Info("ouverture depot GitHub impossible", "code", r)
 	}

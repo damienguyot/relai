@@ -55,10 +55,10 @@ func extractUpdateZip(zipPath, destRoot string, limits updateZipLimits) error {
 		if entry.Mode()&os.ModeSymlink != 0 {
 			return fmt.Errorf("lien symbolique refuse dans l'archive : %s", entry.Name)
 		}
-		if entry.UncompressedSize64 > uint64(limits.maxFileBytes) {
+		if entry.UncompressedSize64 > uint64(limits.maxFileBytes) { //nolint:gosec // maxFileBytes positif (limites fixes), conversion sans perte
 			return fmt.Errorf("fichier trop volumineux dans l'archive : %s", entry.Name)
 		}
-		total += int64(entry.UncompressedSize64)
+		total += int64(entry.UncompressedSize64) //nolint:gosec // taille deja bornee par maxFileBytes avant conversion
 		if total > limits.maxTotalBytes {
 			return errors.New("archive de mise a jour decompressee trop volumineuse")
 		}
@@ -78,7 +78,7 @@ func extractZipEntry(entry *zip.File, target string, maxBytes int64) error {
 		return err
 	}
 	defer func() { _ = rc.Close() }()
-	out, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	out, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600) //nolint:gosec // cible assainie par safeZipTarget dans le dossier de mise a jour
 	if err != nil {
 		return err
 	}

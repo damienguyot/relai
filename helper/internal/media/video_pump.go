@@ -73,7 +73,7 @@ func (p *videoFramePump) push(frame []byte) error {
 	p.frameCount++
 	now := time.Now()
 	if !p.lastEncoded.IsZero() {
-		p.pub.frameTimeUs.Add(uint64(now.Sub(p.lastEncoded).Microseconds()))
+		p.pub.frameTimeUs.Add(uint64(now.Sub(p.lastEncoded).Microseconds())) //nolint:gosec // duree monotone non negative en microsecondes
 	}
 	p.lastEncoded = now
 	p.pub.encodedFrames.Add(1)

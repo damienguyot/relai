@@ -110,7 +110,7 @@ func (b *rtpReorderBuffer) PushInto(pkt *rtp.Packet, now time.Time, out []ordere
 		b.started = true
 		b.nextSeq = pkt.SequenceNumber
 	}
-	delta := int16(pkt.SequenceNumber - b.nextSeq)
+	delta := int16(pkt.SequenceNumber - b.nextSeq) //nolint:gosec // arithmetique modulo 16 bits RTP voulue
 	if delta < 0 {
 		return out
 	}
@@ -180,11 +180,11 @@ func (b *rtpReorderBuffer) PollInto(now time.Time, out []orderedVideoPacket) []o
 	}
 	base := b.nextSeq
 	sort.Slice(items, func(i, j int) bool {
-		return int16(items[i].SequenceNumber-base) < int16(items[j].SequenceNumber-base)
+		return int16(items[i].SequenceNumber-base) < int16(items[j].SequenceNumber-base) //nolint:gosec // arithmetique modulo 16 bits RTP voulue
 	})
 	expected := b.nextSeq
 	for _, p := range items {
-		if d := int16(p.SequenceNumber - expected); d > 0 {
+		if d := int16(p.SequenceNumber - expected); d > 0 { //nolint:gosec // arithmetique modulo 16 bits RTP voulue
 			b.lost += uint64(d)
 		}
 		expected = p.SequenceNumber + 1

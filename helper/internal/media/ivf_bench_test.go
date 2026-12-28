@@ -17,7 +17,7 @@ func buildIVFBenchStream(frames, frameSize int) []byte {
 	}
 	for i := range frames {
 		var hdr [12]byte
-		binary.LittleEndian.PutUint32(hdr[0:4], uint32(frameSize))
+		binary.LittleEndian.PutUint32(hdr[0:4], uint32(frameSize)) //nolint:gosec // conversion de valeur de fixture de test bornee
 		binary.LittleEndian.PutUint64(hdr[4:12], uint64(i))
 		buf.Write(hdr[:])
 		buf.Write(payload)

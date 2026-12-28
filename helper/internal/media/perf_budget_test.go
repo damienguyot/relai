@@ -271,7 +271,7 @@ func TestPerfBudgetReadOrderedRTPNoPerPacketAlloc(t *testing.T) {
 	allocs := testing.AllocsPerRun(50, func() {
 		for range 200 {
 			seq++
-			pkt.SequenceNumber = uint16(seq)
+			pkt.SequenceNumber = uint16(seq) //nolint:gosec // conversion de valeur de fixture de test bornee
 			ready = reorder.PushInto(pkt, now, ready[:0])
 			if len(ready) != 1 {
 				panic("paquet non livre")

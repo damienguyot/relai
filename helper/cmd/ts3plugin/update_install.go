@@ -130,7 +130,7 @@ func launchUpdateInstaller(stage string) error {
 		return err
 	}
 	logPath := filepath.Join(appDataDir, "update.log")
-	cmd := exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
+	cmd := exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", //nolint:gosec // script PowerShell local de mise a jour, arguments maitrises
 		"-File", scriptPath, strconv.Itoa(os.Getpid()), stage, pluginDir, exe, logPath)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000} // CREATE_NO_WINDOW
 	if err := commandStarter(cmd); err != nil {

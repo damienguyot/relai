@@ -127,7 +127,7 @@ func (r *errAfterReader) Read(p []byte) (int, error) {
 }
 
 func TestEachH264NALUMatchesReference(t *testing.T) {
-	rng := rand.New(rand.NewSource(7))
+	rng := rand.New(rand.NewSource(7)) //nolint:gosec // RNG deterministe de test, pas un usage cryptographique
 	weights := []byte{0, 0, 0, 1, 1, 2, 0x65, 0xff}
 	for iter := range 500 {
 		data := make([]byte, rng.Intn(300))

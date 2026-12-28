@@ -54,7 +54,7 @@ func (o *oggWriter) writePage(headerType byte, granule uint64, packet []byte) er
 		segs = append(segs, 255)
 		rem -= 255
 	}
-	segs = append(segs, byte(rem))
+	segs = append(segs, byte(rem)) //nolint:gosec // reste de division par 255 donc < 255
 	if len(segs) > 255 {
 		return errors.New("paquet Ogg trop grand")
 	}
@@ -65,7 +65,7 @@ func (o *oggWriter) writePage(headerType byte, granule uint64, packet []byte) er
 	binary.LittleEndian.PutUint64(page[6:14], granule)
 	binary.LittleEndian.PutUint32(page[14:18], o.serial)
 	binary.LittleEndian.PutUint32(page[18:22], o.seq)
-	page[26] = byte(len(segs))
+	page[26] = byte(len(segs)) //nolint:gosec // len(segs) <= 255 verifie avant l ecriture
 	copy(page[27:], segs)
 	copy(page[27+len(segs):], packet)
 	crc := oggCRCUpdate(0, page)
@@ -79,7 +79,7 @@ func opusHead(channels int) []byte {
 	b := make([]byte, 19)
 	copy(b, "OpusHead")
 	b[8] = 1
-	b[9] = byte(channels)
+	b[9] = byte(channels)                         //nolint:gosec // canaux Opus 1 ou 2 par contrat
 	binary.LittleEndian.PutUint16(b[10:12], 3840) // pre-skip (80 ms)
 	binary.LittleEndian.PutUint32(b[12:16], 48000)
 	return b
@@ -90,7 +90,7 @@ func opusTags() []byte {
 	b := make([]byte, 0, 32)
 	b = append(b, "OpusTags"...)
 	var l [4]byte
-	binary.LittleEndian.PutUint32(l[:], uint32(len(vendor)))
+	binary.LittleEndian.PutUint32(l[:], uint32(len(vendor))) //nolint:gosec // vendor constant de 5 octets
 	b = append(b, l[:]...)
 	b = append(b, vendor...)
 	binary.LittleEndian.PutUint32(l[:], 0)

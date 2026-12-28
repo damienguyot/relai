@@ -14,7 +14,7 @@ func docsTextFiles(t *testing.T) map[string]string {
 	root := repoRoot(t)
 	files := map[string]string{}
 	add := func(rel string) {
-		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel))) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 		if err != nil {
 			t.Fatalf("lecture %s: %v", rel, err)
 		}
@@ -77,7 +77,7 @@ func TestPublicDocsDoNotReferenceInternalDocs(t *testing.T) {
 
 func TestVersionMetadataSynchronized(t *testing.T) {
 	root := repoRoot(t)
-	versionGo, err := os.ReadFile(filepath.Join(root, "helper", "cmd", "ts3plugin", "version.go"))
+	versionGo, err := os.ReadFile(filepath.Join(root, "helper", "cmd", "ts3plugin", "version.go")) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestVersionMetadataSynchronized(t *testing.T) {
 		t.Fatal("pluginVersion introuvable")
 	}
 	version := string(m[1])
-	pluginC, err := os.ReadFile(filepath.Join(root, "helper", "cmd", "ts3plugin", "plugin.c"))
+	pluginC, err := os.ReadFile(filepath.Join(root, "helper", "cmd", "ts3plugin", "plugin.c")) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,14 +105,14 @@ func TestVersionMetadataSynchronized(t *testing.T) {
 	if strings.Contains(string(pluginC), "ouvrir la regie") || strings.Contains(string(pluginC), "masquer la regie") {
 		t.Error("plugin.c ne doit plus exposer les entrees ouvrir/masquer la regie")
 	}
-	cmake, err := os.ReadFile(filepath.Join(root, "CMakeLists.txt"))
+	cmake, err := os.ReadFile(filepath.Join(root, "CMakeLists.txt")) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(cmake), "project(relai VERSION "+version+" ") {
 		t.Errorf("CMakeLists.txt ne porte pas la version %s", version)
 	}
-	changelog, err := os.ReadFile(filepath.Join(root, "CHANGELOG.md"))
+	changelog, err := os.ReadFile(filepath.Join(root, "CHANGELOG.md")) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -56,7 +56,7 @@ func startRelaiAudioPCM(ctx context.Context, args []string) (*childProc, error) 
 	if exe == "" {
 		return nil, errors.New("relai-audio.exe introuvable")
 	}
-	cmd := exec.CommandContext(ctx, exe, args...)
+	cmd := exec.CommandContext(ctx, exe, args...) //nolint:gosec // outil local relai-audio.exe resolu par l application, args controles
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {

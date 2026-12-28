@@ -107,7 +107,7 @@ func (d *boundedAV1Depacketizer) appendCalculatedOBU(obuBuf []byte, hdr av1OBUHe
 	}
 	d.out = append(d.out, obuBuf[0]|0x02)
 	if hdr.headerLen == 2 {
-		d.out = append(d.out, obuBuf[1])
+		d.out = append(d.out, obuBuf[1]) //nolint:gosec // headerLen == 2 garanti par parseAV1OBUHeader
 	}
 	d.out = appendAV1LEB128(d.out, uint(payloadSize))
 	d.out = append(d.out, obuBuf[payloadOffset:]...)

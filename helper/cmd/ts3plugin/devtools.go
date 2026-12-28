@@ -117,7 +117,7 @@ func startFullUpdate() {
 		}
 		return
 	}
-	cmd := exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", scriptPath,
+	cmd := exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", scriptPath, //nolint:gosec // script PowerShell local du plugin, arguments maitrises
 		strconv.Itoa(os.Getpid()), dev, pluginDir, exe)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000} // CREATE_NO_WINDOW
 	if err := commandStarter(cmd); err != nil {

@@ -74,12 +74,12 @@ func copyIfNewer(src, dst string) error {
 	if st2, err := os.Stat(dst); err == nil && st2.ModTime().Equal(st.ModTime()) && st2.Size() == st.Size() {
 		return nil
 	}
-	data, err := os.ReadFile(src)
+	data, err := os.ReadFile(src) //nolint:gosec // DLL Qt copiee depuis le dossier plugins Relai
 	if err != nil {
 		return err
 	}
 	tmp := dst + ".new"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+	if err := os.WriteFile(tmp, data, 0o600); err != nil { //nolint:gosec // chemin construit dans le dossier plugins Relai
 		return err
 	}
 	if err := os.Rename(tmp, dst); err != nil {
@@ -169,7 +169,7 @@ func loadQtModule() error {
 		setQtActive(false)
 		return err
 	}
-	r, callErr := qtCallProc(initProc, uintptr(unsafe.Pointer(cs)))
+	r, callErr := qtCallProc(initProc, uintptr(unsafe.Pointer(cs))) //nolint:gosec // appel Win32 qtCallProc verifie, structure locale
 	if logger != nil {
 		logger.Info("module Qt charge", "path", dst, "rc", r, "err", callErr)
 	}
@@ -215,7 +215,7 @@ func callQtString(name, arg string) {
 	if err != nil {
 		return
 	}
-	_, _ = qtCallProc(p, uintptr(unsafe.Pointer(cs)))
+	_, _ = qtCallProc(p, uintptr(unsafe.Pointer(cs))) //nolint:gosec // appel Win32 qtCallProc verifie, structure locale
 }
 
 func callQtJSONString(name, arg string) { callQtString(name, arg) }

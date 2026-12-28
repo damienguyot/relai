@@ -113,7 +113,7 @@ func mciSendString(cmd string) uintptr {
 	if err != nil {
 		return 1
 	}
-	r, _, _ := mciSendStringW.Call(uintptr(unsafe.Pointer(ptr)), 0, 0, 0)
+	r, _, _ := mciSendStringW.Call(uintptr(unsafe.Pointer(ptr)), 0, 0, 0) //nolint:gosec // appel Win32 mciSendStringW verifie, buffer local
 	return r
 }
 

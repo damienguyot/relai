@@ -132,7 +132,7 @@ func TestNormalizersApplyCanonicalDomains(t *testing.T) {
 // Property tests deterministes : les normaliseurs sont idempotents et restent
 // dans leur domaine pour des entrees aleatoires.
 func TestNormalizersAreIdempotentAndBounded(t *testing.T) {
-	rng := rand.New(rand.NewSource(42))
+	rng := rand.New(rand.NewSource(42)) //nolint:gosec // RNG deterministe de test, pas un usage cryptographique
 	for range 1000 {
 		name := strings.Repeat(" ", rng.Intn(3)) + strings.Repeat("x", rng.Intn(150))
 		if got := NormalizeStreamName(name); len([]rune(got)) > MaxStreamNameRunes ||

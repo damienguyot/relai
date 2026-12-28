@@ -42,7 +42,7 @@ func TestStartupConfigJSONShape(t *testing.T) {
 	if err := Save(dir, Config{ShareAudio: true, ExcludeTeamSpeak: false, Volume: 42}); err != nil {
 		t.Fatal(err)
 	}
-	data, err := os.ReadFile(filepath.Join(dir, FileName))
+	data, err := os.ReadFile(filepath.Join(dir, FileName)) //nolint:gosec // config.json dans un dossier temporaire de test
 	if err != nil {
 		t.Fatal(err)
 	}

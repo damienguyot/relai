@@ -10,7 +10,7 @@ import (
 func TestTs3E2EEnvironmentWiring(t *testing.T) {
 	root := repoRoot(t)
 	read := func(rel string) string {
-		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel))) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 		if err != nil {
 			t.Fatalf("lecture %s: %v", rel, err)
 		}

@@ -66,7 +66,7 @@ func comCall(obj unsafe.Pointer, method int, args ...uintptr) uintptr {
 }
 
 func hresultFailed(r uintptr) bool {
-	return int32(r) < 0
+	return int32(r) < 0 //nolint:gosec // HRESULT reinterpreté en int32 comme dans l API Win32
 }
 
 func d3d11CreateDefaultDevice() (unsafe.Pointer, bool) {
@@ -82,7 +82,7 @@ func d3d11CreateDefaultDevice() (unsafe.Pointer, bool) {
 		0,
 		0,
 		d3d11SDKVersion,
-		uintptr(unsafe.Pointer(out)),
+		uintptr(unsafe.Pointer(out)), //nolint:gosec // appel Win32 D3D11CreateDevice verifie, structure locale
 		0,
 		0,
 	)
@@ -119,13 +119,13 @@ func resolveDXGIOutput(hmonitor uint64) (int, bool) {
 	defer comCall(device, comReleaseMethod)
 	dxgiOut := new(comOut)
 	riid := iidIDXGIDevice
-	if hresultFailed(comCall(device, 0, uintptr(unsafe.Pointer(&riid)), uintptr(unsafe.Pointer(dxgiOut)))) || dxgiOut.ptr == nil {
+	if hresultFailed(comCall(device, 0, uintptr(unsafe.Pointer(&riid)), uintptr(unsafe.Pointer(dxgiOut)))) || dxgiOut.ptr == nil { //nolint:gosec // appel COM Win32 verifie, structures locales
 		return 0, false
 	}
 	dxgi := dxgiOut.ptr
 	defer comCall(dxgi, comReleaseMethod)
 	adapterOut := new(comOut)
-	if hresultFailed(comCall(dxgi, dxgiDeviceGetAdapter, uintptr(unsafe.Pointer(adapterOut)))) || adapterOut.ptr == nil {
+	if hresultFailed(comCall(dxgi, dxgiDeviceGetAdapter, uintptr(unsafe.Pointer(adapterOut)))) || adapterOut.ptr == nil { //nolint:gosec // appel COM Win32 verifie, structures locales
 		return 0, false
 	}
 	adapter := adapterOut.ptr
@@ -133,12 +133,12 @@ func resolveDXGIOutput(hmonitor uint64) (int, bool) {
 	monitors := make([]uint64, 0, 4)
 	for idx := range 64 {
 		outputOut := new(comOut)
-		if hresultFailed(comCall(adapter, dxgiAdapterEnumOutputs, uintptr(idx), uintptr(unsafe.Pointer(outputOut)))) || outputOut.ptr == nil {
+		if hresultFailed(comCall(adapter, dxgiAdapterEnumOutputs, uintptr(idx), uintptr(unsafe.Pointer(outputOut)))) || outputOut.ptr == nil { //nolint:gosec // appel COM Win32 verifie, structures locales
 			break
 		}
 		output := outputOut.ptr
 		desc := new(dxgiOutputDesc)
-		if !hresultFailed(comCall(output, dxgiOutputGetDesc, uintptr(unsafe.Pointer(desc)))) {
+		if !hresultFailed(comCall(output, dxgiOutputGetDesc, uintptr(unsafe.Pointer(desc)))) { //nolint:gosec // appel COM Win32 verifie, structures locales
 			monitors = append(monitors, uint64(desc.Monitor))
 		}
 		comCall(output, comReleaseMethod)

@@ -26,7 +26,7 @@ func TestPluginLogFileIsBounded(t *testing.T) {
 	for range 5 {
 		logger.Info("rx", "line", line)
 	}
-	data, err := os.ReadFile(filepath.Join(dir, "plugin.log"))
+	data, err := os.ReadFile(filepath.Join(dir, "plugin.log")) //nolint:gosec // plugin.log dans un dossier temporaire de test
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -56,7 +56,7 @@ func TestHandleViewTrackStartsAtMostOneVideoDecoder(t *testing.T) {
 	}
 	m.handleViewTrack(s, h264)
 	m.handleViewTrack(s, vp8)
-	data, err := os.ReadFile(eventFile)
+	data, err := os.ReadFile(eventFile) //nolint:gosec // fichier d evenement temporaire du harnais de test
 	if err != nil {
 		t.Fatalf("events decodeurs: %v", err)
 	}

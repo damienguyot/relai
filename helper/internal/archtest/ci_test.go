@@ -22,7 +22,7 @@ func TestBatchCallTargetsExist(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, path := range files {
-			data, err := os.ReadFile(path)
+			data, err := os.ReadFile(path) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -45,7 +45,7 @@ func TestBatchCallTargetsExist(t *testing.T) {
 // configure et en build dans CMakePresets.json.
 func TestCIPresetDeclared(t *testing.T) {
 	root := repoRoot(t)
-	ci, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "ci.yml"))
+	ci, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "ci.yml")) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestCIPresetDeclared(t *testing.T) {
 		t.Fatal("RELAI_CMAKE_PRESET absent de .github/workflows/ci.yml")
 	}
 	preset := m[1]
-	raw, err := os.ReadFile(filepath.Join(root, "CMakePresets.json"))
+	raw, err := os.ReadFile(filepath.Join(root, "CMakePresets.json")) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestCIPresetDeclared(t *testing.T) {
 // cible CMake dist (scripts/relai.bat build), sans quoi install.bat echoue sur un artefact incomplet.
 func TestCIArtifactIncludesRequiredFiles(t *testing.T) {
 	root := repoRoot(t)
-	raw, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "ci.yml"))
+	raw, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "ci.yml")) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 	if err != nil {
 		t.Fatal(err)
 	}

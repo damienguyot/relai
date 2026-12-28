@@ -32,16 +32,16 @@ func benchmarkBMPBytes(w, h, bpp int) []byte {
 	size := 14 + 40 + rowBytes*h
 	buf := make([]byte, size)
 	copy(buf[0:2], "BM")
-	binary.LittleEndian.PutUint32(buf[2:6], uint32(size))
+	binary.LittleEndian.PutUint32(buf[2:6], uint32(size)) //nolint:gosec // conversion de valeur de fixture de test bornee
 	binary.LittleEndian.PutUint32(buf[10:14], 54)
 	dib := buf[14:54]
 	binary.LittleEndian.PutUint32(dib[0:4], 40)
-	binary.LittleEndian.PutUint32(dib[4:8], uint32(w))
-	binary.LittleEndian.PutUint32(dib[8:12], uint32(h))
+	binary.LittleEndian.PutUint32(dib[4:8], uint32(w))  //nolint:gosec // conversion de valeur de fixture de test bornee
+	binary.LittleEndian.PutUint32(dib[8:12], uint32(h)) //nolint:gosec // conversion de valeur de fixture de test bornee
 	binary.LittleEndian.PutUint16(dib[12:14], 1)
-	binary.LittleEndian.PutUint16(dib[14:16], uint16(bpp))
+	binary.LittleEndian.PutUint16(dib[14:16], uint16(bpp)) //nolint:gosec // conversion de valeur de fixture de test bornee
 	for i := 54; i < len(buf); i++ {
-		buf[i] = byte(i*31 + i>>8)
+		buf[i] = byte(i*31 + i>>8) //nolint:gosec // conversion de valeur de fixture de test bornee
 	}
 	return buf
 }

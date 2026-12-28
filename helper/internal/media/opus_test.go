@@ -63,8 +63,8 @@ func TestOpusOggRoundTrip(t *testing.T) {
 	pcm := make([]byte, frames*4)
 	for i := range frames {
 		v := int16(6000 * math.Sin(2*math.Pi*440*float64(i)/48000))
-		binary.LittleEndian.PutUint16(pcm[i*4:], uint16(v))
-		binary.LittleEndian.PutUint16(pcm[i*4+2:], uint16(v))
+		binary.LittleEndian.PutUint16(pcm[i*4:], uint16(v))   //nolint:gosec // conversion de valeur de fixture de test bornee
+		binary.LittleEndian.PutUint16(pcm[i*4+2:], uint16(v)) //nolint:gosec // conversion de valeur de fixture de test bornee
 	}
 
 	enc, err := startOpusEncode(ctx, ff, 96)
@@ -114,7 +114,7 @@ func TestOpusOggRoundTrip(t *testing.T) {
 	var sum float64
 	n := len(out) / 2
 	for i := range n {
-		v := int16(binary.LittleEndian.Uint16(out[i*2:]))
+		v := int16(binary.LittleEndian.Uint16(out[i*2:])) //nolint:gosec // conversion de valeur de fixture de test bornee
 		sum += float64(v) * float64(v)
 	}
 	rms := math.Sqrt(sum / float64(n))

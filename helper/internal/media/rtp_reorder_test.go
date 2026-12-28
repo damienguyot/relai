@@ -27,7 +27,7 @@ func equalSeqs(a, b []uint16) bool {
 		return false
 	}
 	for i := range a {
-		if a[i] != b[i] {
+		if a[i] != b[i] { //nolint:gosec // tableaux de meme longueur verifies avant la boucle
 			return false
 		}
 	}

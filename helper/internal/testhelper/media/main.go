@@ -43,7 +43,7 @@ func run() int {
 		return runOrderedRestart()
 	case "ffmpeg-decode":
 		if eventFile := os.Getenv("RELAI_TEST_EVENT_FILE"); eventFile != "" {
-			if f, err := os.OpenFile(eventFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
+			if f, err := os.OpenFile(eventFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil { //nolint:gosec // fichier d evenement fourni par le harnais de test
 				_, _ = fmt.Fprintf(f, "decode %d\n", os.Getpid())
 				_ = f.Close()
 			}
@@ -100,7 +100,7 @@ func runAudioMode(mode string) int {
 		return 0
 	case "audio-block":
 		if sig := os.Getenv("RELAI_TEST_AUDIO_SIGNAL"); sig != "" {
-			_ = os.WriteFile(sig, []byte("started"), 0o600)
+			_ = os.WriteFile(sig, []byte("started"), 0o600) //nolint:gosec // fichier signal fourni par le harnais de test
 		}
 		drainStdin()
 		return 0
@@ -198,7 +198,7 @@ func runOrderedRestart() int {
 		if eventFile == "" {
 			return
 		}
-		f, err := os.OpenFile(eventFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+		f, err := os.OpenFile(eventFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600) //nolint:gosec // fichier d evenement fourni par le harnais de test
 		if err != nil {
 			return
 		}
@@ -235,12 +235,12 @@ func waitQuitOrEOF() {
 
 func waitExitSignal() {
 	if ready := os.Getenv("RELAI_TEST_READY_FILE"); ready != "" {
-		_ = os.WriteFile(ready, []byte("ready"), 0o600)
+		_ = os.WriteFile(ready, []byte("ready"), 0o600) //nolint:gosec // fichier ready fourni par le harnais de test
 	}
 	signalFile := os.Getenv("RELAI_TEST_EXIT_SIGNAL")
 	for range 500 {
 		if signalFile != "" {
-			if _, err := os.Stat(signalFile); err == nil {
+			if _, err := os.Stat(signalFile); err == nil { //nolint:gosec // fichier signal fourni par le harnais de test
 				return
 			}
 		}
@@ -275,7 +275,7 @@ func writeIVFFrameCount(n int) {
 	for i := 1; i <= n; i++ {
 		frame := []byte{byte(i), 2, 3}
 		var hdr [12]byte
-		binary.LittleEndian.PutUint32(hdr[0:4], uint32(len(frame)))
+		binary.LittleEndian.PutUint32(hdr[0:4], uint32(len(frame))) //nolint:gosec // taille de trame fixe du fixture de test
 		binary.LittleEndian.PutUint64(hdr[4:12], uint64(i-1))
 		writeAll(hdr[:])
 		writeAll(frame)
@@ -293,7 +293,7 @@ func buildTestBMP() []byte {
 	binary.LittleEndian.PutUint16(dib[14:16], 32)
 	var buf bytes.Buffer
 	buf.WriteString("BM")
-	_ = binary.Write(&buf, binary.LittleEndian, uint32(14+40+len(img)))
+	_ = binary.Write(&buf, binary.LittleEndian, uint32(14+40+len(img))) //nolint:gosec // taille BMP fixe du fixture de test
 	_ = binary.Write(&buf, binary.LittleEndian, uint32(0))
 	_ = binary.Write(&buf, binary.LittleEndian, uint32(14+40))
 	buf.Write(dib)
@@ -310,14 +310,14 @@ func writeOggPage(headerType byte, granule uint64, seq uint32, packet []byte) {
 		segs = append(segs, 255)
 		rem -= 255
 	}
-	segs = append(segs, byte(rem))
+	segs = append(segs, byte(rem)) //nolint:gosec // reste de division par 255 donc < 255
 	page := make([]byte, 27+len(segs)+len(packet))
 	copy(page[0:4], "OggS")
 	page[5] = headerType
 	binary.LittleEndian.PutUint64(page[6:14], granule)
 	binary.LittleEndian.PutUint32(page[14:18], oggFixtureSerial)
 	binary.LittleEndian.PutUint32(page[18:22], seq)
-	page[26] = byte(len(segs))
+	page[26] = byte(len(segs)) //nolint:gosec // len(segs) bornee par la construction du fixture
 	copy(page[27:], segs)
 	copy(page[27+len(segs):], packet)
 	writeAll(page)

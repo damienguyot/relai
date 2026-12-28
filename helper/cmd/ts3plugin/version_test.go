@@ -54,7 +54,7 @@ func TestGoTs3InitRejectsUnsupportedTS3Version(t *testing.T) {
 		t.Fatalf("initialisation partielle apres refus: inited=%v router=%v events=%v stop=%v qt=%v",
 			inited, router, events, pluginStop, qtIsActive())
 	}
-	logData, err := os.ReadFile(filepath.Join(base, "relai", "plugin.log"))
+	logData, err := os.ReadFile(filepath.Join(base, "relai", "plugin.log")) //nolint:gosec // plugin.log dans un dossier temporaire de test
 	if err != nil {
 		t.Fatalf("lire plugin.log: %v", err)
 	}

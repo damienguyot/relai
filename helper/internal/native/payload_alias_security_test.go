@@ -12,8 +12,8 @@ func stringWithin(s, outer string) bool {
 	if len(s) == 0 || len(outer) == 0 {
 		return false
 	}
-	p := uintptr(unsafe.Pointer(unsafe.StringData(s)))
-	lo := uintptr(unsafe.Pointer(unsafe.StringData(outer)))
+	p := uintptr(unsafe.Pointer(unsafe.StringData(s)))      //nolint:gosec // test d alias memoire sur des chaines locales
+	lo := uintptr(unsafe.Pointer(unsafe.StringData(outer))) //nolint:gosec // test d alias memoire sur des chaines locales
 	return p >= lo && p < lo+uintptr(len(outer))
 }
 

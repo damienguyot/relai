@@ -21,15 +21,15 @@ func TestGenerateDeterministicAndCheckDetectsDrift(t *testing.T) {
 	srcRoot := repoRootForTest(t)
 	root := t.TempDir()
 	schemaDst := filepath.Join(root, "docs", "contracts", "qt-bridge.json")
-	if err := os.MkdirAll(filepath.Dir(schemaDst), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(schemaDst), 0o755); err != nil { //nolint:gosec // permissions de dossier temporaire de test
 		t.Fatal(err)
 	}
 	schemaSrc := filepath.Join(srcRoot, "docs", "contracts", "qt-bridge.json")
-	data, err := os.ReadFile(schemaSrc)
+	data, err := os.ReadFile(schemaSrc) //nolint:gosec // schema lu depuis le depot dans un test
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(schemaDst, data, 0o644); err != nil {
+	if err := os.WriteFile(schemaDst, data, 0o644); err != nil { //nolint:gosec // permissions de fichier temporaire de test
 		t.Fatal(err)
 	}
 	first, err := Generate(root)
@@ -62,7 +62,7 @@ func TestGenerateDeterministicAndCheckDetectsDrift(t *testing.T) {
 		t.Fatalf("fichiers stale apres Write: %v", stale)
 	}
 	target := filepath.Join(root, filepath.FromSlash(first[0].RelPath))
-	if err := os.WriteFile(target, []byte("// derive\n"), 0o644); err != nil {
+	if err := os.WriteFile(target, []byte("// derive\n"), 0o644); err != nil { //nolint:gosec // permissions de fichier temporaire de test
 		t.Fatal(err)
 	}
 	stale, err = Check(root)

@@ -11,7 +11,7 @@ func benchmarkIVFAssemblerAV1(b *testing.B) {
 	frame := make([]byte, 30<<10)
 	frame[0] = 0x30 // OBU_FRAME sans size field
 	for i := 1; i < len(frame); i++ {
-		frame[i] = byte(i*31 + 7)
+		frame[i] = byte(i*31 + 7) //nolint:gosec // conversion de valeur de fixture de test bornee
 	}
 	payloads := (&codecs.AV1Payloader{}).Payload(1200, frame)
 	if len(payloads) < 2 {

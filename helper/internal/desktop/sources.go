@@ -85,7 +85,7 @@ func MonitorSources() []MonitorOption {
 // WindowTitles enumere les fenetres visibles partageables (hors processus
 // courant, fenetres d'outils et fenetres sans titre).
 func WindowTitles() []string {
-	ownPID := uint32(os.Getpid())
+	ownPID := uint32(os.Getpid()) //nolint:gosec // PID Windows tient dans uint32 (DWORD)
 	titles := make([]string, 0, 32)
 	cb := windows.NewCallback(func(hwnd, _ uintptr) uintptr {
 		if len(titles) >= 80 {
@@ -102,7 +102,7 @@ func WindowTitles() []string {
 			return 1
 		}
 		var pid uint32
-		_, _, _ = pGetWindowThreadPid.Call(hwnd, uintptr(unsafe.Pointer(&pid)))
+		_, _, _ = pGetWindowThreadPid.Call(hwnd, uintptr(unsafe.Pointer(&pid))) //nolint:gosec // appel Win32 GetWindowThreadProcessId verifie, pointeur local
 		if pid == ownPID {
 			return 1
 		}
@@ -111,7 +111,7 @@ func WindowTitles() []string {
 			return 1
 		}
 		buf := make([]uint16, n+2)
-		_, _, _ = pGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), n+1)
+		_, _, _ = pGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), n+1) //nolint:gosec // appel Win32 GetWindowTextW verifie, buffer local
 		title := windows.UTF16ToString(buf)
 		if title == "" || title == "Program Manager" || title == "Relai" || title == "relai" || title == "RelaiRegieWindow" || title == "relaiRegieWindow" {
 			return 1
@@ -163,7 +163,7 @@ func findWindowHandleByTitle(title string) uint64 {
 			return 1
 		}
 		buf := make([]uint16, n+2)
-		_, _, _ = pGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), n+1)
+		_, _, _ = pGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), n+1) //nolint:gosec // appel Win32 GetWindowTextW verifie, buffer local
 		if windows.UTF16ToString(buf) == title {
 			found = hwnd
 			return 0
@@ -211,7 +211,7 @@ func listMonitorSources() []monitorSource {
 		cb := windows.NewCallback(func(hmon, _ uintptr, _ *rect, _ uintptr) uintptr {
 			var mi monitorInfoEx
 			mi.CbSize = uint32(unsafe.Sizeof(mi))
-			r, _, _ := pGetMonitorInfoW.Call(hmon, uintptr(unsafe.Pointer(&mi)))
+			r, _, _ := pGetMonitorInfoW.Call(hmon, uintptr(unsafe.Pointer(&mi))) //nolint:gosec // appel Win32 GetMonitorInfoW verifie, structure locale
 			if r == 0 {
 				return 1
 			}

@@ -106,7 +106,7 @@ func copyLegacyFiles(src, dst string) error {
 		if err != nil || !info.Mode().IsRegular() || info.Size() > maxMigratedBytes {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(src, e.Name()))
+		data, err := os.ReadFile(filepath.Join(src, e.Name())) //nolint:gosec // fichier de migration lu depuis le dossier de donnees Relai
 		if err != nil {
 			return err
 		}
@@ -115,7 +115,7 @@ func copyLegacyFiles(src, dst string) error {
 			continue
 		}
 		perm := info.Mode().Perm() | 0o600
-		if err := os.WriteFile(dstPath, data, perm); err != nil {
+		if err := os.WriteFile(dstPath, data, perm); err != nil { //nolint:gosec // cible de migration dans le dossier de donnees Relai
 			return err
 		}
 	}

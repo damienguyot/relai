@@ -60,7 +60,7 @@ func TestViewFrameWriterLargeFrameIntegrity(t *testing.T) {
 	for i := range 10 {
 		nal := make([]byte, 8000)
 		for j := range nal {
-			nal[j] = byte(i*31 + j*7)
+			nal[j] = byte(i*31 + j*7) //nolint:gosec // conversion de valeur de fixture de test bornee
 		}
 		if _, err := fw.Write(nal); err != nil {
 			t.Fatal(err)

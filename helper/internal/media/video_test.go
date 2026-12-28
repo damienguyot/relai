@@ -47,7 +47,7 @@ func TestReadIVFFrames(t *testing.T) {
 		b.Write(head)
 		for _, f := range frames {
 			var hdr [12]byte
-			binary.LittleEndian.PutUint32(hdr[0:4], uint32(len(f)))
+			binary.LittleEndian.PutUint32(hdr[0:4], uint32(len(f))) //nolint:gosec // conversion de valeur de fixture de test bornee
 			b.Write(hdr[:])
 			b.Write(f)
 		}

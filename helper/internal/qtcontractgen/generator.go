@@ -67,7 +67,7 @@ func Check(root string) ([]string, error) {
 	var stale []string
 	for _, f := range files {
 		path := filepath.Join(root, filepath.FromSlash(f.RelPath))
-		existing, err := os.ReadFile(path)
+		existing, err := os.ReadFile(path) //nolint:gosec // lecture d un fichier genere sous la racine du depot
 		if err != nil || !bytes.Equal(existing, f.Content) {
 			stale = append(stale, f.RelPath)
 		}

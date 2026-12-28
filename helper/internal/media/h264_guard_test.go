@@ -28,7 +28,7 @@ func h264TestFUA(start, end bool, frag byte) []byte {
 func h264TestSTAPA(nals ...[]byte) []byte {
 	out := []byte{0x78}
 	for _, nal := range nals {
-		out = append(out, byte(len(nal)>>8), byte(len(nal)))
+		out = append(out, byte(len(nal)>>8), byte(len(nal))) //nolint:gosec // conversion de valeur de fixture de test bornee
 		out = append(out, nal...)
 	}
 	return out
@@ -163,7 +163,7 @@ func TestH264ReorderRecoversOutOfOrderFUA(t *testing.T) {
 	nal := make([]byte, 4000)
 	nal[0] = 0x65
 	for i := 1; i < len(nal); i++ {
-		nal[i] = byte(i * 31)
+		nal[i] = byte(i * 31) //nolint:gosec // conversion de valeur de fixture de test bornee
 	}
 	annexB := append([]byte{0x00, 0x00, 0x00, 0x01}, nal...)
 	payloads := (&codecs.H264Payloader{}).Payload(1200, annexB)
@@ -195,7 +195,7 @@ func TestH264ReorderRecoversOutOfOrderFUA(t *testing.T) {
 		pkt := &rtp.Packet{
 			Header: rtp.Header{
 				Version:        2,
-				SequenceNumber: uint16(100 + idx),
+				SequenceNumber: uint16(100 + idx), //nolint:gosec // conversion de valeur de fixture de test bornee
 				Timestamp:      9000,
 				Marker:         idx == len(payloads)-1,
 			},

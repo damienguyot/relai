@@ -115,8 +115,8 @@ func TestPerfTailFFmpegAudio(t *testing.T) {
 		if i%48 < 24 {
 			v = -6000
 		}
-		binary.LittleEndian.PutUint16(pcm[i*4:], uint16(v))
-		binary.LittleEndian.PutUint16(pcm[i*4+2:], uint16(v))
+		binary.LittleEndian.PutUint16(pcm[i*4:], uint16(v))   //nolint:gosec // conversion de valeur de fixture de test bornee
+		binary.LittleEndian.PutUint16(pcm[i*4+2:], uint16(v)) //nolint:gosec // conversion de valeur de fixture de test bornee
 	}
 	enc, err := startOpusEncode(ctx, ff, 96)
 	if err != nil {
@@ -308,7 +308,7 @@ func TestPerfTailRTPReceive(t *testing.T) {
 	seq := 0
 	s, err = perftest.MeasureBatched(300, 100, func() error {
 		seq++
-		pkt.SequenceNumber = uint16(seq)
+		pkt.SequenceNumber = uint16(seq) //nolint:gosec // conversion de valeur de fixture de test bornee
 		ready = reorder.PushInto(pkt, now, ready[:0])
 		metrics.OnPacketWithLost(now, len(pkt.Payload), false, reorder.Lost())
 		if len(ready) != 1 {

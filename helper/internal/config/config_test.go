@@ -136,7 +136,7 @@ func TestLoadLegacyFileIgnoresOldHelperFields(t *testing.T) {
 	if err := Save(dir, cfg); err != nil {
 		t.Fatal(err)
 	}
-	data, err := os.ReadFile(filepath.Join(dir, FileName))
+	data, err := os.ReadFile(filepath.Join(dir, FileName)) //nolint:gosec // config.json dans un dossier temporaire de test
 	if err != nil {
 		t.Fatal(err)
 	}

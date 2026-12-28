@@ -14,8 +14,8 @@ func bmpHeaderOnly(w, h int32, bpp uint16, offBits uint32) []byte {
 	copy(buf[0:2], "BM")
 	binary.LittleEndian.PutUint32(buf[10:14], offBits)
 	binary.LittleEndian.PutUint32(buf[14:18], 40)
-	binary.LittleEndian.PutUint32(buf[18:22], uint32(w))
-	binary.LittleEndian.PutUint32(buf[22:26], uint32(h))
+	binary.LittleEndian.PutUint32(buf[18:22], uint32(w)) //nolint:gosec // conversion de valeur de fixture de test bornee
+	binary.LittleEndian.PutUint32(buf[22:26], uint32(h)) //nolint:gosec // conversion de valeur de fixture de test bornee
 	binary.LittleEndian.PutUint16(buf[26:28], 1)
 	binary.LittleEndian.PutUint16(buf[28:30], bpp)
 	return buf

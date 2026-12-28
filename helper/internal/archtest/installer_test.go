@@ -51,7 +51,7 @@ func runInstallRelease(t *testing.T, script, zipPath, dest, hash string) (string
 		"-Destination", dest,
 		"-ExpectedSha256", hash,
 	}
-	cmd := exec.CommandContext(ctx, "powershell.exe", args...)
+	cmd := exec.CommandContext(ctx, "powershell.exe", args...) //nolint:gosec // commande de test locale avec arguments maitrises
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }

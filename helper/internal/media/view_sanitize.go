@@ -169,7 +169,7 @@ func (d *boundedH264Depacketizer) Unmarshal(payload []byte) ([]byte, error) {
 			if off+2 > len(payload) {
 				return nil, errUnsafeRTPPayload
 			}
-			size := int(payload[off])<<8 | int(payload[off+1])
+			size := int(payload[off])<<8 | int(payload[off+1]) //nolint:gosec // off+2 <= len(payload) verifie juste avant
 			off += 2
 			if size <= 0 || off+size > len(payload) {
 				return nil, errUnsafeRTPPayload
@@ -197,7 +197,7 @@ func (d *boundedH264Depacketizer) Unmarshal(payload []byte) ([]byte, error) {
 		out := d.out[:0]
 		off = 1
 		for off < len(payload) {
-			size := int(payload[off])<<8 | int(payload[off+1])
+			size := int(payload[off])<<8 | int(payload[off+1]) //nolint:gosec // structure STAP-A deja validee par la premiere passe
 			off += 2
 			nal := payload[off : off+size]
 			off += size

@@ -12,7 +12,7 @@ import (
 // les tests Go et Qt, avec le script de test Qt qui l'expose.
 func TestLanguageNormalizationContractShared(t *testing.T) {
 	root := repoRoot(t)
-	raw, err := os.ReadFile(filepath.Join(root, "docs", "contracts", "language-normalization.json"))
+	raw, err := os.ReadFile(filepath.Join(root, "docs", "contracts", "language-normalization.json")) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 	if err != nil {
 		t.Fatalf("contrat de langue absent: %v", err)
 	}
@@ -33,7 +33,7 @@ func TestLanguageNormalizationContractShared(t *testing.T) {
 		"qt/i18n_test.cpp",
 		"scripts/lib/relai.ps1",
 	} {
-		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel))) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 		if err != nil {
 			t.Fatalf("lecture %s: %v", rel, err)
 		}

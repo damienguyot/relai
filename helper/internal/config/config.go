@@ -179,7 +179,7 @@ func (c *Config) Normalize() {
 func Load(dataDir string) (Config, error) {
 	cfg := Default()
 	path := filepath.Join(dataDir, FileName)
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // config.json lu dans le dossier de donnees Relai
 	if errors.Is(err, os.ErrNotExist) {
 		return cfg, nil
 	}

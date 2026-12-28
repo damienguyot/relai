@@ -21,7 +21,7 @@ func TestNormalizeLanguageContract(t *testing.T) {
 		t.Fatal("runtime.Caller")
 	}
 	path := filepath.Join(filepath.Dir(file), "..", "..", "..", "docs", "contracts", "language-normalization.json")
-	raw, err := os.ReadFile(path)
+	raw, err := os.ReadFile(path) //nolint:gosec // chemin de test maitrise (dossier temporaire ou depot)
 	if err != nil {
 		t.Fatalf("contrat de langue introuvable: %v", err)
 	}

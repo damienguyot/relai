@@ -46,7 +46,7 @@ func buildMediaTestHelper() (string, func(), error) {
 		cleanup()
 		return "", nil, err
 	}
-	cmd := exec.Command("go", "build", "-o", exe, "./internal/testhelper/media")
+	cmd := exec.Command("go", "build", "-o", exe, "./internal/testhelper/media") //nolint:gosec // commande de test locale avec arguments maitrises
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := cmd.CombinedOutput(); err != nil {

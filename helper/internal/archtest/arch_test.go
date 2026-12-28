@@ -92,7 +92,7 @@ func walkGoFiles(root string, includeTests bool, fn func(rel, path string)) erro
 func TestCppFileLineLimit(t *testing.T) {
 	root := repoRoot(t)
 	err := walkCppSourceFiles(root, func(rel, path string) {
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(path) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 		if err != nil {
 			t.Fatalf("lecture %s: %v", rel, err)
 		}
@@ -490,7 +490,7 @@ func TestCapturePipelineHasSingleOwner(t *testing.T) {
 		if owners[rel] {
 			return
 		}
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(path) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 		if err != nil {
 			t.Fatalf("read %s: %v", rel, err)
 		}
@@ -530,7 +530,7 @@ func TestPublishCountersHaveSingleOwner(t *testing.T) {
 		if owners[rel] {
 			return
 		}
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(path) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 		if err != nil {
 			t.Fatalf("read %s: %v", rel, err)
 		}
@@ -555,7 +555,7 @@ func TestPublishSourceMappingHasSingleOwner(t *testing.T) {
 		if strings.HasPrefix(rel, "internal/archtest/") {
 			return
 		}
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(path) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 		if err != nil {
 			t.Fatalf("read %s: %v", rel, err)
 		}
@@ -588,7 +588,7 @@ func TestEffectiveMediaDefaultsHaveSingleOwner(t *testing.T) {
 		"bitrateKbps = streamspec.DefaultAudioBitrateKbps",
 	}
 	err := walkGoFiles(filepath.Join(root, "internal", "media"), false, func(rel, path string) {
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(path) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 		if err != nil {
 			t.Fatalf("read %s: %v", rel, err)
 		}
@@ -674,7 +674,7 @@ func TestNoForbiddenImports(t *testing.T) {
 				}
 			}
 		}
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(path) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 		if err == nil {
 			if n := strings.Count(string(data), "\n") + 1; n > 1000 {
 				t.Errorf("%s: %d lignes > 1000", rel, n)

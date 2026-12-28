@@ -12,15 +12,15 @@ import (
 // buffers reutilisables restitue exactement le flux Annex-B produit par le
 // payloader Pion (NAL simples, STAP-A SPS/PPS et FU-A de tailles variables).
 func TestBoundedH264DepacketizerRoundTripsPayloader(t *testing.T) {
-	rng := rand.New(rand.NewSource(424242))
+	rng := rand.New(rand.NewSource(424242)) //nolint:gosec // RNG deterministe de test, pas un usage cryptographique
 	for iter := range 300 {
-		mtu := uint16(64 + rng.Intn(1300))
+		mtu := uint16(64 + rng.Intn(1300)) //nolint:gosec // conversion de valeur de fixture de test bornee
 		nalBytes := func(header byte, n int) []byte {
 			nal := make([]byte, n)
 			nal[0] = header
 			for i := 1; i < n; i++ {
 				// Pas d'octet nul : evite les start codes embarques dans les NAL.
-				nal[i] = byte(1 + rng.Intn(255))
+				nal[i] = byte(1 + rng.Intn(255)) //nolint:gosec // conversion de valeur de fixture de test bornee
 			}
 			return nal
 		}

@@ -21,17 +21,17 @@ func buildTestBMP(w, h int, topDown bool, rows [][][3]byte) []byte {
 	}
 	dib := make([]byte, 40)
 	binary.LittleEndian.PutUint32(dib[0:4], 40)
-	binary.LittleEndian.PutUint32(dib[4:8], uint32(w))
-	hh := int32(h)
+	binary.LittleEndian.PutUint32(dib[4:8], uint32(w)) //nolint:gosec // conversion de valeur de fixture de test bornee
+	hh := int32(h)                                     //nolint:gosec // conversion de valeur de fixture de test bornee
 	if topDown {
 		hh = -hh
 	}
-	binary.LittleEndian.PutUint32(dib[8:12], uint32(hh))
+	binary.LittleEndian.PutUint32(dib[8:12], uint32(hh)) //nolint:gosec // conversion de valeur de fixture de test bornee
 	binary.LittleEndian.PutUint16(dib[12:14], 1)
 	binary.LittleEndian.PutUint16(dib[14:16], uint16(bpp))
 	var buf bytes.Buffer
 	buf.WriteString("BM")
-	_ = binary.Write(&buf, binary.LittleEndian, uint32(14+40+len(img)))
+	_ = binary.Write(&buf, binary.LittleEndian, uint32(14+40+len(img))) //nolint:gosec // conversion de valeur de fixture de test bornee
 	_ = binary.Write(&buf, binary.LittleEndian, uint32(0))
 	_ = binary.Write(&buf, binary.LittleEndian, uint32(14+40))
 	buf.Write(dib)

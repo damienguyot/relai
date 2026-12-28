@@ -20,7 +20,7 @@ var (
 
 var (
 	waveOutOpen = func(hwo *uintptr, format *waveFormatEx) uintptr {
-		r, _, _ := procWaveOutOpen.Call(uintptr(unsafe.Pointer(hwo)), uintptr(waveMapper), uintptr(unsafe.Pointer(format)), 0, 0, 0)
+		r, _, _ := procWaveOutOpen.Call(uintptr(unsafe.Pointer(hwo)), uintptr(waveMapper), uintptr(unsafe.Pointer(format)), 0, 0, 0) //nolint:gosec // appel Win32 waveOutOpen verifie, structures locales
 		return r
 	}
 	waveOutClose = func(hwo uintptr) uintptr {
@@ -28,15 +28,15 @@ var (
 		return r
 	}
 	waveOutPrepareHeader = func(hwo uintptr, hdr *waveHdr) uintptr {
-		r, _, _ := procWaveOutPrepareHeader.Call(hwo, uintptr(unsafe.Pointer(hdr)), unsafe.Sizeof(*hdr))
+		r, _, _ := procWaveOutPrepareHeader.Call(hwo, uintptr(unsafe.Pointer(hdr)), unsafe.Sizeof(*hdr)) //nolint:gosec // appel Win32 waveOutPrepareHeader verifie, structure locale
 		return r
 	}
 	waveOutUnprepareHeader = func(hwo uintptr, hdr *waveHdr) uintptr {
-		r, _, _ := procWaveOutUnprepareHeader.Call(hwo, uintptr(unsafe.Pointer(hdr)), unsafe.Sizeof(*hdr))
+		r, _, _ := procWaveOutUnprepareHeader.Call(hwo, uintptr(unsafe.Pointer(hdr)), unsafe.Sizeof(*hdr)) //nolint:gosec // appel Win32 waveOutUnprepareHeader verifie, structure locale
 		return r
 	}
 	waveOutWrite = func(hwo uintptr, hdr *waveHdr) uintptr {
-		r, _, _ := procWaveOutWrite.Call(hwo, uintptr(unsafe.Pointer(hdr)), unsafe.Sizeof(*hdr))
+		r, _, _ := procWaveOutWrite.Call(hwo, uintptr(unsafe.Pointer(hdr)), unsafe.Sizeof(*hdr)) //nolint:gosec // appel Win32 waveOutWrite verifie, structure locale
 		return r
 	}
 	waveOutReset = func(hwo uintptr) uintptr {
@@ -132,8 +132,8 @@ func (p *Player) Write(pcm []byte) {
 	}
 	b := &pcmBuf{data: make([]byte, len(pcm))}
 	copy(b.data, pcm)
-	b.hdr.lpData = uintptr(unsafe.Pointer(&b.data[0]))
-	b.hdr.dwBufferLength = uint32(len(b.data))
+	b.hdr.lpData = uintptr(unsafe.Pointer(&b.data[0])) //nolint:gosec // appel Win32 waveOutPrepareHeader verifie, buffer epingle
+	b.hdr.dwBufferLength = uint32(len(b.data))         //nolint:gosec // taille PCM bornee par la file audio locale
 	r := waveOutPrepareHeader(p.hwo, &b.hdr)
 	if r != 0 {
 		return

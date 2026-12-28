@@ -156,7 +156,7 @@ func findTool(name string) string {
 }
 
 func startChild(ctx context.Context, exe string, args []string) (*childProc, error) {
-	cmd := exec.CommandContext(ctx, exe, args...)
+	cmd := exec.CommandContext(ctx, exe, args...)                                       //nolint:gosec // outil local ffmpeg resolu par l application, args controles
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000} // CREATE_NO_WINDOW
 	cp := &childProc{cmd: cmd}
 	in, err := cmd.StdinPipe()
@@ -491,8 +491,8 @@ func decodeFrameBMP(r *bufio.Reader, rowBuf *[]byte, hdrBuf *[bmpHeaderMax]byte,
 		return nil, err
 	}
 	dib := hdrBuf[14 : 14+dibSize]
-	w32 := int32(binary.LittleEndian.Uint32(dib[4:8]))
-	h32 := int32(binary.LittleEndian.Uint32(dib[8:12]))
+	w32 := int32(binary.LittleEndian.Uint32(dib[4:8]))  //nolint:gosec // champ BITMAPINFOHEADER signe 32 bits, reinterpretation voulue
+	h32 := int32(binary.LittleEndian.Uint32(dib[8:12])) //nolint:gosec // champ BITMAPINFOHEADER signe 32 bits, reinterpretation voulue
 	bpp := int(binary.LittleEndian.Uint16(dib[14:16]))
 	comp := binary.LittleEndian.Uint32(dib[16:20])
 	if w32 <= 0 || h32 == 0 || (bpp != 24 && bpp != 32) || comp != 0 {

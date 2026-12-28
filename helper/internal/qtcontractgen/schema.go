@@ -52,7 +52,7 @@ type Field struct {
 
 func LoadSchema(root string) (*Schema, error) {
 	path := filepath.Join(root, "docs", "contracts", "qt-bridge.json")
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // schema lu sous docs/contracts a la racine du depot
 	if err != nil {
 		return nil, fmt.Errorf("lire %s: %w", path, err)
 	}

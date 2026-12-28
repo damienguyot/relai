@@ -363,7 +363,7 @@ func (m *Manager) AudioVolume() int {
 // prochains blocs PCM decodes.
 func (m *Manager) SetAudioVolume(volume int) {
 	volume = streamspec.ClampVolume(volume)
-	if int(m.audioVolume.Swap(int32(volume))) != volume {
+	if int(m.audioVolume.Swap(int32(volume))) != volume { //nolint:gosec // volume borne 0..100 par streamspec.ClampVolume
 		m.onChange()
 	}
 }

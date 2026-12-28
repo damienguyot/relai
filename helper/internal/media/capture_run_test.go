@@ -93,7 +93,7 @@ func TestStartPublishRestartStopsOldCaptureBeforeNew(t *testing.T) {
 		t.Fatalf("UpdatePublish: %v", err)
 	}
 	m.StopPublish()
-	data, err := os.ReadFile(eventFile)
+	data, err := os.ReadFile(eventFile) //nolint:gosec // fichier d evenement temporaire du harnais de test
 	if err != nil {
 		t.Fatalf("events: %v", err)
 	}

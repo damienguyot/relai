@@ -10,7 +10,7 @@ import (
 
 func readPluginLog(t *testing.T, path string) string {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // plugin.log dans un dossier temporaire de test
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -21,7 +21,7 @@ func waitPluginLog(t *testing.T, path, want string) {
 	t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		if data, err := os.ReadFile(path); err == nil && strings.Contains(string(data), want) {
+		if data, err := os.ReadFile(path); err == nil && strings.Contains(string(data), want) { //nolint:gosec // plugin.log dans un dossier temporaire de test
 			return
 		}
 		time.Sleep(5 * time.Millisecond)

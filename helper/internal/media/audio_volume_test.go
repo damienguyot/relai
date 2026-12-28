@@ -7,12 +7,12 @@ import (
 
 func putS16(buf []byte, vals ...int16) {
 	for i, v := range vals {
-		binary.LittleEndian.PutUint16(buf[i*2:], uint16(v))
+		binary.LittleEndian.PutUint16(buf[i*2:], uint16(v)) //nolint:gosec // conversion de valeur de fixture de test bornee
 	}
 }
 
 func readS16(buf []byte, i int) int16 {
-	return int16(binary.LittleEndian.Uint16(buf[i*2:]))
+	return int16(binary.LittleEndian.Uint16(buf[i*2:])) //nolint:gosec // conversion de valeur de fixture de test bornee
 }
 
 func TestApplyGainVolume(t *testing.T) {

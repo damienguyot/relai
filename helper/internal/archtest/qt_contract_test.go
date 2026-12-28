@@ -29,7 +29,7 @@ func readQtProductionFiles(t *testing.T) map[string]string {
 		if strings.HasSuffix(name, "_test.cpp") || name == "perf_bench.cpp" {
 			return nil
 		}
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(path) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 		if err != nil {
 			return err
 		}
@@ -112,7 +112,7 @@ func regexpQuoteAll(values []string) []string {
 func TestQtBuildSourcesComplete(t *testing.T) {
 	root := repoRoot(t)
 	qtDir := filepath.Join(root, "qt")
-	buildScript, err := os.ReadFile(filepath.Join(root, "CMakeLists.txt"))
+	buildScript, err := os.ReadFile(filepath.Join(root, "CMakeLists.txt")) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 	if err != nil {
 		t.Fatal(err)
 	}

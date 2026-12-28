@@ -219,7 +219,7 @@ func nativeUpdateDialog(title, text string, confirm bool) bool {
 	}
 	user32 := syscall.NewLazyDLL("user32.dll")
 	proc := user32.NewProc("MessageBoxW")
-	r, _, _ := proc.Call(0, uintptr(unsafe.Pointer(textPtr)), uintptr(unsafe.Pointer(titlePtr)), flags)
+	r, _, _ := proc.Call(0, uintptr(unsafe.Pointer(textPtr)), uintptr(unsafe.Pointer(titlePtr)), flags) //nolint:gosec // appel Win32 MessageBoxW verifie, chaines locales
 	if confirm {
 		return r == 6 // IDYES
 	}

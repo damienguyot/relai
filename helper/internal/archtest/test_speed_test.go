@@ -21,7 +21,7 @@ func TestMediaTestsUseLightweightHelper(t *testing.T) {
 		if entry.IsDir() || !strings.HasSuffix(name, "_test.go") || name == "testhelper_test.go" {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(dir, name))
+		data, err := os.ReadFile(filepath.Join(dir, name)) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -39,7 +39,7 @@ func TestRelaiCliUsesCtestAndCombinedQtBuild(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(scriptsDir, "relai.bat")); err != nil {
 		t.Fatalf("scripts\\relai.bat absent: %v", err)
 	}
-	data, err := os.ReadFile(filepath.Join(scriptsDir, "lib", "relai.ps1"))
+	data, err := os.ReadFile(filepath.Join(scriptsDir, "lib", "relai.ps1")) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func TestRelaiCliUsesCtestAndCombinedQtBuild(t *testing.T) {
 			t.Errorf("scripts/lib/relai.ps1 ne contient pas %q", want)
 		}
 	}
-	cmake, err := os.ReadFile(filepath.Join(root, "CMakeLists.txt"))
+	cmake, err := os.ReadFile(filepath.Join(root, "CMakeLists.txt")) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 	if err != nil {
 		t.Fatal(err)
 	}

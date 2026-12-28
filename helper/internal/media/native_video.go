@@ -99,7 +99,7 @@ func newNativeVideo(cfg nativeVideoConfig) (*nativeVideo, error) {
 	if err != nil {
 		return nil, err
 	}
-	r1, _, _ := syscall.SyscallN(api.create.Addr(), uintptr(unsafe.Pointer(&cfg)))
+	r1, _, _ := syscall.SyscallN(api.create.Addr(), uintptr(unsafe.Pointer(&cfg))) //nolint:gosec // appel syscall relai-video verifie, config par pointeur
 	handle := r1
 	if handle == 0 {
 		return nil, errors.New("rv_create a echoue")
@@ -117,8 +117,8 @@ func (n *nativeVideo) lastError() string {
 	}
 	buf := make([]byte, 256)
 	r1, _, _ := syscall.SyscallN(n.api.lastError.Addr(), n.handle,
-		uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
-	if int32(r1) != 0 {
+		uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf))) //nolint:gosec // appel syscall relai-video verifie, buffer local
+	if int32(r1) != 0 { //nolint:gosec // retour BOOL Win32 reinterpreté en int32
 		return ""
 	}
 	for i, b := range buf {
@@ -134,7 +134,7 @@ func (n *nativeVideo) start() error {
 		return errors.New("relai-video non initialise")
 	}
 	r1, _, _ := syscall.SyscallN(n.api.start.Addr(), n.handle)
-	if int32(r1) != 0 {
+	if int32(r1) != 0 { //nolint:gosec // retour BOOL Win32 reinterpreté en int32
 		if msg := n.lastError(); msg != "" {
 			return errors.New(msg)
 		}
@@ -169,8 +169,8 @@ func (n *nativeVideo) readFrame(timeoutMs int) ([]byte, error) {
 		return nil, errors.New("relai-video ferme")
 	}
 	r1, _, _ := syscall.SyscallN(n.api.readFrame.Addr(), n.handle,
-		uintptr(unsafe.Pointer(&n.readBuf[0])), uintptr(len(n.readBuf)), uintptr(timeoutMs))
-	ret := int32(r1)
+		uintptr(unsafe.Pointer(&n.readBuf[0])), uintptr(len(n.readBuf)), uintptr(timeoutMs)) //nolint:gosec // appel syscall relai-video verifie, buffer local
+	ret := int32(r1) //nolint:gosec // retour de taille relai-video reinterpreté en int32
 	if ret > 0 {
 		return n.readBuf[:ret], nil
 	}
@@ -188,7 +188,7 @@ func (n *nativeVideo) stats() nativeVideoStats {
 	if n == nil || n.handle == 0 {
 		return st
 	}
-	_, _, _ = syscall.SyscallN(n.api.getStats.Addr(), n.handle, uintptr(unsafe.Pointer(&st)))
+	_, _, _ = syscall.SyscallN(n.api.getStats.Addr(), n.handle, uintptr(unsafe.Pointer(&st))) //nolint:gosec // appel syscall relai-video verifie, structure locale
 	return st
 }
 
@@ -198,8 +198,8 @@ func (n *nativeVideo) captureSize() (int, int) {
 		return 0, 0
 	}
 	r1, _, _ := syscall.SyscallN(n.api.getCaptureSize.Addr(), n.handle,
-		uintptr(unsafe.Pointer(&w)), uintptr(unsafe.Pointer(&h)))
-	if int32(r1) != 0 {
+		uintptr(unsafe.Pointer(&w)), uintptr(unsafe.Pointer(&h))) //nolint:gosec // appel syscall relai-video verifie, pointeurs locaux
+	if int32(r1) != 0 { //nolint:gosec // retour BOOL Win32 reinterpreté en int32
 		return 0, 0
 	}
 	return int(w), int(h)

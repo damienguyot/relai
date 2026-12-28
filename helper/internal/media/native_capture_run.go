@@ -52,9 +52,9 @@ func (m *Manager) tryStartNativeVideo(p *pubSession, opts PublishOptions, gen ui
 		targetW, targetH = 0, 0
 	}
 	cfg := nativeVideoConfig{
-		OutputIdx:    int32(opts.Source.DXGIOutput),
-		FPS:          int32(fps),
-		Bitrate:      int32(bitrate),
+		OutputIdx:    int32(opts.Source.DXGIOutput), //nolint:gosec // index de sortie DXGI borne par la configuration native
+		FPS:          int32(fps),                    //nolint:gosec // FPS borne par streamspec.NormalizeFPSForCodec
+		Bitrate:      int32(bitrate),                //nolint:gosec // debit borne par streamspec.NormalizeBitrate
 		TargetWidth:  int32(targetW),
 		TargetHeight: int32(targetH),
 		DrawMouse:    boolToInt(!opts.Source.HideCursor),

@@ -54,7 +54,7 @@ func readMarker(dataDir, name string) string {
 	if path == "" {
 		return ""
 	}
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // marqueur lu dans le dossier de donnees Relai
 	if err != nil {
 		return ""
 	}

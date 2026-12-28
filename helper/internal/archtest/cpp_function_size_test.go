@@ -55,7 +55,7 @@ func walkCppSourceFiles(root string, fn func(rel, path string)) error {
 func TestCppFunctionLineLimit(t *testing.T) {
 	root := repoRoot(t)
 	err := walkCppSourceFiles(root, func(rel, path string) {
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(path) //nolint:gosec // lecture d un fichier du depot dans un test d architecture
 		if err != nil {
 			t.Fatalf("lecture %s: %v", rel, err)
 		}

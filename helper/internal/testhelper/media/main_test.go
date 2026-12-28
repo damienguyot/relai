@@ -20,16 +20,16 @@ func captureIO(t *testing.T, stdin string, fn func()) (string, string) {
 	if err := os.WriteFile(inPath, []byte(stdin), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	in, err := os.Open(inPath)
+	in, err := os.Open(inPath) //nolint:gosec // fichier temporaire/signal du harnais de test
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := os.Create(outPath)
+	out, err := os.Create(outPath) //nolint:gosec // fichier temporaire/signal du harnais de test
 	if err != nil {
 		_ = in.Close()
 		t.Fatal(err)
 	}
-	errFile, err := os.Create(errPath)
+	errFile, err := os.Create(errPath) //nolint:gosec // fichier temporaire/signal du harnais de test
 	if err != nil {
 		_ = in.Close()
 		_ = out.Close()
@@ -49,8 +49,8 @@ func captureIO(t *testing.T, stdin string, fn func()) (string, string) {
 	if err := errFile.Close(); err != nil {
 		t.Fatal(err)
 	}
-	outBytes, _ := os.ReadFile(outPath)
-	errBytes, _ := os.ReadFile(errPath)
+	outBytes, _ := os.ReadFile(outPath) //nolint:gosec // fichier temporaire/signal du harnais de test
+	errBytes, _ := os.ReadFile(errPath) //nolint:gosec // fichier temporaire/signal du harnais de test
 	return string(outBytes), string(errBytes)
 }
 
@@ -113,7 +113,7 @@ func TestRunAudioModesWithCapturedIO(t *testing.T) {
 			t.Fatalf("%s: stderr=%q sans %q", tc.mode, errOut, tc.err)
 		}
 		if tc.envSig {
-			if got, err := os.ReadFile(sig); err != nil || string(got) != "started" {
+			if got, err := os.ReadFile(sig); err != nil || string(got) != "started" { //nolint:gosec // fichier temporaire/signal du harnais de test
 				t.Fatalf("fichier signal: %q err=%v", got, err)
 			}
 		}
@@ -175,7 +175,7 @@ func TestIVFAndFallbackModes(t *testing.T) {
 	if rc != 0 || !strings.HasPrefix(out, "DKIF") {
 		t.Fatalf("ivf-wait-exit: rc=%d", rc)
 	}
-	if got, err := os.ReadFile(ready); err != nil || string(got) != "ready" {
+	if got, err := os.ReadFile(ready); err != nil || string(got) != "ready" { //nolint:gosec // fichier temporaire/signal du harnais de test
 		t.Fatalf("fichier ready: %q err=%v", got, err)
 	}
 
@@ -210,7 +210,7 @@ func TestOrderedRestartAndRunDispatch(t *testing.T) {
 	if rc != 0 {
 		t.Fatalf("ordered restart rc=%d", rc)
 	}
-	events, err := os.ReadFile(eventFile)
+	events, err := os.ReadFile(eventFile) //nolint:gosec // fichier temporaire/signal du harnais de test
 	if err != nil || !strings.Contains(string(events), "start 1234") || !strings.Contains(string(events), "stop 1234") {
 		t.Fatalf("evenements=%q err=%v", events, err)
 	}
@@ -223,7 +223,7 @@ func TestOrderedRestartAndRunDispatch(t *testing.T) {
 	if rc != 0 {
 		t.Fatalf("ordered restart EOF rc=%d", rc)
 	}
-	events, _ = os.ReadFile(eventFile)
+	events, _ = os.ReadFile(eventFile) //nolint:gosec // fichier temporaire/signal du harnais de test
 	if !strings.Contains(string(events), "eof 0") {
 		t.Fatalf("evenement eof absent: %q", events)
 	}

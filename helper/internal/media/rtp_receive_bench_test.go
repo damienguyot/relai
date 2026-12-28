@@ -60,7 +60,7 @@ func h264SingleNALPayload() []byte {
 	p := make([]byte, 1200)
 	p[0] = 0x65
 	for i := 1; i < len(p); i++ {
-		p[i] = byte(i*31 + 7)
+		p[i] = byte(i*31 + 7) //nolint:gosec // conversion de valeur de fixture de test bornee
 	}
 	return p
 }
@@ -71,7 +71,7 @@ func h264FUA3Payloads() [][]byte {
 		p[0] = 0x7c
 		p[1] = head
 		for i := 2; i < len(p); i++ {
-			p[i] = byte(i*17 + fill)
+			p[i] = byte(i*17 + fill) //nolint:gosec // conversion de valeur de fixture de test bornee
 		}
 		return p
 	}

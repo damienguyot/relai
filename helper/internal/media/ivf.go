@@ -141,7 +141,7 @@ func (w *ivfWriter) WriteFrame(frame []byte) error {
 	if err := w.writeHeaderIfNeeded(); err != nil {
 		return err
 	}
-	binary.LittleEndian.PutUint32(w.hdr[0:4], uint32(len(frame)))
+	binary.LittleEndian.PutUint32(w.hdr[0:4], uint32(len(frame))) //nolint:gosec // taille de trame bornee par la configuration d encodage
 	binary.LittleEndian.PutUint64(w.hdr[4:12], w.ts)
 	w.ts++
 	if _, err := w.w.Write(w.hdr[:]); err != nil {

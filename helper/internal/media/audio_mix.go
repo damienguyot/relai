@@ -28,7 +28,7 @@ func ListAudioApps(ctx context.Context) []AudioAppInfo {
 	}
 	cctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(cctx, exe, "--list-apps")
+	cmd := exec.CommandContext(cctx, exe, "--list-apps") //nolint:gosec // outil local relai-audio.exe resolu par l application, args fixes
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 	out, err := cmd.Output()
 	if err != nil {
@@ -110,14 +110,14 @@ func applyGain(buf []byte, gain int) {
 	}
 	g64 := int64(gain)
 	for i := 0; i+1 < len(buf); i += 2 {
-		v := int64(int16(binary.LittleEndian.Uint16(buf[i:])))
+		v := int64(int16(binary.LittleEndian.Uint16(buf[i:]))) //nolint:gosec // reinterpretation PCM 16 bits uint16 vers int16 voulue
 		v = v * g64 / 100
 		if v > 32767 {
 			v = 32767
 		} else if v < -32768 {
 			v = -32768
 		}
-		binary.LittleEndian.PutUint16(buf[i:], uint16(int16(v)))
+		binary.LittleEndian.PutUint16(buf[i:], uint16(int16(v))) //nolint:gosec // reinterpretation PCM 16 bits int16 vers uint16 voulue
 	}
 }
 
@@ -188,7 +188,7 @@ func mixPCM(ctx context.Context, readers []io.Reader, gains []int, out io.Writer
 					n = len(mix)
 				}
 				for j := range n {
-					v := int32(int16(binary.LittleEndian.Uint16(data[j*2:])))
+					v := int32(int16(binary.LittleEndian.Uint16(data[j*2:]))) //nolint:gosec // reinterpretation PCM 16 bits uint16 vers int16 voulue
 					mix[j] += v * int32(gain) / 100
 				}
 			}
@@ -200,7 +200,7 @@ func mixPCM(ctx context.Context, readers []io.Reader, gains []int, out io.Writer
 					} else if v < -32768 {
 						v = -32768
 					}
-					binary.LittleEndian.PutUint16(buf[j*2:], uint16(int16(v)))
+					binary.LittleEndian.PutUint16(buf[j*2:], uint16(int16(v))) //nolint:gosec // reinterpretation PCM 16 bits int16 vers uint16 voulue
 				}
 				if _, err := out.Write(buf); err != nil {
 					return err
