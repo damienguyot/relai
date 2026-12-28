@@ -6,6 +6,7 @@
 #include <QResizeEvent>
 #include <QTimer>
 
+#include "qt_shared.h"
 #include "source_preview.h"
 
 namespace {
@@ -137,6 +138,11 @@ void SourceListWidget::updateTileLayout() {
 }
 
 void SourceListWidget::schedulePreviews() {
+    // Les captures Win32 synchrones (PrintWindow/StretchBlt) peuvent bloquer le
+    // thread GUI longtemps sur certaines fenetres : le pont E2E doit rester
+    // reactif pendant le dialogue de partage.
+    if (qtDebugMarker(QStringLiteral("test_e2e")))
+        return;
     for (int i = 0; i < count(); ++i) {
         QListWidgetItem* it = item(i);
         if (!it || it->data(kPreviewPlaceholderRole).toBool())
