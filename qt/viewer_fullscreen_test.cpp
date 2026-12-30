@@ -365,6 +365,27 @@ bool testPublishHeaderControls(ViewerTestContext& ctx) {
     return true;
 }
 
+void testPlayerErrorMessage(ViewerTestContext& ctx) {
+    auto* video = ctx.page->page()->findChild<VideoWidget*>(QStringLiteral("relaiVideoWidget"));
+    if (!video) {
+        check(false, "VideoWidget present pour le message d'erreur");
+        return;
+    }
+    QJsonObject errored = ctx.state;
+    errored[QStringLiteral("viewStatus")] =
+        QString::fromUtf8("Erreur : impossible d'établir une connexion P2P :( (err: candidat ICE obsolete)");
+    updateStreamPage(ctx.page, errored);
+    QCoreApplication::processEvents();
+    check(video->errorMessage() ==
+              QString::fromUtf8("Erreur : impossible d'établir une connexion P2P :( (err: candidat ICE obsolete)"),
+          "message d'erreur affiche dans le lecteur");
+    QJsonObject recovered = ctx.state;
+    recovered[QStringLiteral("viewStatus")] = QStringLiteral("Lecture");
+    updateStreamPage(ctx.page, recovered);
+    QCoreApplication::processEvents();
+    check(video->errorMessage().isEmpty(), "message d'erreur efface quand la lecture reprend");
+}
+
 bool testVideoInfoWindow(ViewerTestContext& ctx) {
     // Fenetre "Information video" depuis le menu contextuel du viewer.
     g_commands.clear();
@@ -823,6 +844,7 @@ int main(int argc, char** argv) {
         return 1;
     if (!testPublishHeaderControls(ctx))
         return 1;
+    testPlayerErrorMessage(ctx);
     if (!testVideoInfoWindow(ctx))
         return 1;
     if (!testViewerContextMenu(ctx))

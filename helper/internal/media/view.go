@@ -342,16 +342,32 @@ func (m *Manager) addViewCandidate(s *viewSession, c stream.IceCandidate) {
 	if target != nil {
 		m.logger.Info("vue candidat distant", "id", s.id, "cand", c.Candidate)
 		if err := addIce(pc, c); err != nil {
-			m.logger.Warn("ajout candidat distant", "id", s.id, "err", err)
+			var stale *iceUfragMismatchError
+			if errors.As(err, &stale) {
+				m.logger.Warn("candidat ICE obsolete ignore", "id", s.id, "err", err)
+				m.setViewCandidateError(s, p2pErrorStatus(err))
+			} else {
+				m.logger.Warn("ajout candidat distant", "id", s.id, "err", err)
+			}
 		}
 	}
 }
 
-func addIce(pc *webrtc.PeerConnection, c stream.IceCandidate) error {
-	if pc == nil {
-		return nil
+// setViewCandidateError affiche l'erreur dans le lecteur si la session est
+// toujours active et pas encore connectee (un candidat perime est sans effet
+// une fois la lecture etablie).
+func (m *Manager) setViewCandidateError(s *viewSession, status string) {
+	if s == nil || s.closed.Load() || (s.pc != nil && s.pc.ConnectionState() == webrtc.PeerConnectionStateConnected) {
+		return
 	}
-	return pc.AddICECandidate(streamToPion(c))
+	m.mu.Lock()
+	if m.view != s {
+		m.mu.Unlock()
+		return
+	}
+	m.viewStatus = status
+	m.mu.Unlock()
+	m.onChange()
 }
 
 func (m *Manager) OnViewCandidate(id string, c stream.IceCandidate) {

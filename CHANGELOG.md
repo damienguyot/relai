@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Unreleased
+
+- Signalisation ICE : les candidats dont l'extension `ufrag` n'appartient pas au SDP distant actif sont interceptés avant Pion avec un journal explicite (`candidat ICE obsolete ignore`, ufrag reçu et ufrags actifs) ; côté visionnage, le lecteur affiche un petit message d'erreur (`Erreur : impossible d'établir une connexion P2P :( (err: ...)`) tant que la session n'est pas connectée, puis l'efface à la reprise de la lecture. Risque : un candidat légitime sans ufrag reste transmis à Pion inchangé ; rollback : revert du commit.
+
 ## 1.2.1 (2026-12-28)
 
 - Version du plugin portée à `1.2.1` (`pluginVersion`, `plugin.c`, `CMakeLists.txt`).

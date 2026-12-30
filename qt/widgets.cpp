@@ -39,6 +39,13 @@ void VideoWidget::setPlaceholder(const QString& title, const QString& subtitle) 
     update();
 }
 
+void VideoWidget::setErrorMessage(const QString& message) {
+    if (error_ == message)
+        return;
+    error_ = message;
+    update();
+}
+
 void VideoWidget::contextMenuEvent(QContextMenuEvent* event) {
     if (contextMenuHandler_) {
         contextMenuHandler_(event->globalPos());
@@ -92,6 +99,23 @@ void VideoWidget::paintEvent(QPaintEvent*) {
             const QRect subRect(area.left() + 16, y, area.width() - 32, subH);
             p.drawText(subRect, Qt::AlignHCenter | Qt::AlignVCenter, subtitle_);
         }
+    }
+    if (hasFrame_ && !error_.isEmpty()) {
+        QFont errFont = font();
+        errFont.setPointSizeF(errFont.pointSizeF() - 1.0);
+        p.setFont(errFont);
+        const QFontMetrics fm(errFont);
+        const int bannerW = area.width() - 24;
+        const QString text = fm.elidedText(error_, Qt::ElideRight, bannerW - 16);
+        const int textW = fm.horizontalAdvance(text);
+        const int bannerH = fm.height() + 8;
+        const QRect banner(area.left() + 12, area.bottom() - bannerH - 12, qMin(bannerW, textW + 16), bannerH);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.setPen(QPen(QColor(QStringLiteral("#ed4245")), 1));
+        p.setBrush(QColor(34, 20, 22, 220));
+        p.drawRoundedRect(banner, 4, 4);
+        p.setPen(QColor(QStringLiteral("#ffd7d8")));
+        p.drawText(banner.adjusted(8, 0, -8, 0), Qt::AlignVCenter | Qt::AlignLeft, text);
     }
     p.setRenderHint(QPainter::Antialiasing, true);
     p.setPen(QPen(theme_.border, 1));

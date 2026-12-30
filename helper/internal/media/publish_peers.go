@@ -212,7 +212,9 @@ func (m *Manager) OnPublishAnswer(peerID, sdp string) {
 		peer.remoteQ = nil
 		peer.mu.Unlock()
 		for _, c := range q {
-			_ = pc.AddICECandidate(c)
+			if err := addIceInit(pc, c); err != nil {
+				m.logger.Warn("candidat spectateur ignore", "peer", peerID, "err", err)
+			}
 		}
 	}()
 }
@@ -247,7 +249,9 @@ func (m *Manager) OnPublishCandidate(peerID string, c stream.IceCandidate) {
 	peer.candidateCount++
 	pc := peer.pc
 	peer.mu.Unlock()
-	_ = addIce(pc, c)
+	if err := addIce(pc, c); err != nil {
+		m.logger.Warn("candidat spectateur ignore", "peer", peerID, "err", err)
+	}
 }
 
 func (m *Manager) OnPublishViewerClosed(peerID string) {

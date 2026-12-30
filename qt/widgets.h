@@ -153,6 +153,10 @@ public:
     void setFrame(const QImage& image);
     void clearFrame();
     void setPlaceholder(const QString& title, const QString& subtitle);
+    void setErrorMessage(const QString& message);
+    QString errorMessage() const {
+        return error_;
+    }
     bool hasFrame() const {
         return hasFrame_;
     }
@@ -176,6 +180,7 @@ private:
     QImage frame_;
     QString title_;
     QString subtitle_;
+    QString error_;
     bool hasFrame_ = false;
     std::function<void(const QPoint&)> contextMenuHandler_;
     std::function<void()> doubleClickHandler_;
