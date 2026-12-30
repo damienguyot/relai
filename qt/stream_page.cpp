@@ -708,8 +708,8 @@ void StreamPageUi::applyState(const QJsonObject& state) {
             const QString rawStatus = state.value(QLatin1String(qt_contract::kViewStatus)).toString();
             const QString status = i18n::statusText(rawStatus);
             t.video->setPlaceholder(state.value(QLatin1String(qt_contract::kViewName)).toString(), status);
-            const bool isError = rawStatus.startsWith(QStringLiteral("Erreur : ")) ||
-                                 rawStatus.startsWith(QStringLiteral("Echec : "));
+            const bool isError =
+                rawStatus.startsWith(QStringLiteral("Erreur : ")) || rawStatus.startsWith(QStringLiteral("Echec : "));
             t.video->setErrorMessage(isError ? status : QString());
         } else {
             t.video->clearFrame();
