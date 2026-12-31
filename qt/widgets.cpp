@@ -3,9 +3,45 @@
 
 #include <QContextMenuEvent>
 #include <QFontMetrics>
+#include <QFrame>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPaintEvent>
+
+CollapsiblePane::CollapsiblePane(QWidget* parent) : QWidget(parent) {
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+}
+
+QSize CollapsiblePane::minimumSizeHint() const {
+    return QSize(0, 0);
+}
+
+ScrollPage::ScrollPage(QWidget* parent) : QScrollArea(parent) {
+    setFrameShape(QFrame::NoFrame);
+    setWidgetResizable(true);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    viewport()->setAutoFillBackground(false);
+}
+
+QSize ScrollPage::minimumSizeHint() const {
+    return QSize(0, 0);
+}
+
+ActivePageStack::ActivePageStack(QWidget* parent) : QStackedWidget(parent) {
+    connect(this, QOverload<int>::of(&QStackedWidget::currentChanged), this, [this](int) { updateGeometry(); });
+}
+
+QSize ActivePageStack::sizeHint() const {
+    const QWidget* page = currentWidget();
+    return page ? page->sizeHint().expandedTo(page->minimumSize()) : QSize(0, 0);
+}
+
+QSize ActivePageStack::minimumSizeHint() const {
+    const QWidget* page = currentWidget();
+    if (!page)
+        return QSize(0, 0);
+    return page->minimumSizeHint().expandedTo(page->minimumSize());
+}
 
 // ---------------------------------------------------------------------------
 // VideoWidget : affiche la derniere image BGRA recue (deja convertie en QImage).

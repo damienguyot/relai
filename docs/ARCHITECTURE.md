@@ -81,6 +81,8 @@ Le module `qt/relai-qt.dll` utilise Qt 5.15.2 (MSVC 2019 x64) sans `moc` ni `Q_O
 
 `CMakeLists.txt` (`set(RELAI_QT_SOURCES)`) est la liste canonique des sources du module.
 
+Le panneau droit injecté n'impose aucune taille minimale au splitter TS3 (`CollapsiblePane`). Les piles `ActivePageStack` ne dimensionnent le conteneur que d'après la page courante et les pages `ScrollPage` défilent verticalement lorsque leur hauteur disponible devient insuffisante, y compris la page `Informations` qui héberge l'`InfoFrame` et les pages de l'onglet `Stream` (liste, lecteur, paramètres, réglages, statistiques et logs).
+
 ## Flux de données
 
 - Paquet TS3 déchiffré → hook C → worker Go → `native.App.OnPacket` → mise à jour de l'état → notification → `pushQtState()` → `relaiqt_set_state` → interface.

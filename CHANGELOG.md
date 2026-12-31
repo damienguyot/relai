@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Signalisation ICE : les candidats dont l'extension `ufrag` n'appartient pas au SDP distant actif sont interceptés avant Pion avec un journal explicite (`candidat ICE obsolete ignore`, ufrag reçu et ufrags actifs) ; côté visionnage, le lecteur affiche un petit message d'erreur (`Erreur : impossible d'établir une connexion P2P :( (err: ...)`) tant que la session n'est pas connectée, puis l'efface à la reprise de la lecture. Risque : un candidat légitime sans ufrag reste transmis à Pion inchangé ; rollback : revert du commit.
+- Panneau droit compressible : suppression de la hauteur minimale imposée par le panneau injecté et de l'influence des pages cachées via `ActivePageStack` ; les pages `Informations`, `Stream`, liste des flux, lecteur, paramètres de mon stream et onglet Réglages défilent verticalement lorsque leur hauteur est réduite, les statistiques et les logs conservant leurs propres zones de défilement. Le chat TeamSpeak peut ainsi être agrandi à tout moment. Test : `viewer-test` étendu (`CollapsiblePane`, `ActivePageStack`, `ScrollPage` et pages Stream compressées). Risque : barres de défilement supplémentaires lorsque le panneau est trop petit, aucun changement fonctionnel ; rollback : revert du commit.
 
 ## 1.2.1 (2026-12-28)
 

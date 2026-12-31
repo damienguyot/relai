@@ -3,8 +3,10 @@
 #include <QImage>
 #include <QList>
 #include <QPointer>
+#include <QScrollArea>
 #include <QSize>
 #include <QSlider>
+#include <QStackedWidget>
 #include <QString>
 #include <QWidget>
 
@@ -13,6 +15,31 @@
 #include "theme.h"
 
 class QMouseEvent;
+
+// Conteneur de panneau sans plancher de taille : le splitter hote peut le
+// compresser librement, ses enfants gerant le defilement.
+class CollapsiblePane : public QWidget {
+public:
+    explicit CollapsiblePane(QWidget* parent = nullptr);
+    QSize minimumSizeHint() const override;
+};
+
+// Page defilable dont la taille minimale n'impose aucun plancher au panneau :
+// le contenu reste accessible par ascenseur quand la page est compressee.
+class ScrollPage : public QScrollArea {
+public:
+    explicit ScrollPage(QWidget* parent = nullptr);
+    QSize minimumSizeHint() const override;
+};
+
+// Pile qui ne rapporte que la taille de la page courante : une page cachee ne
+// peut plus imposer sa hauteur ou sa largeur minimale au panneau parent.
+class ActivePageStack : public QStackedWidget {
+public:
+    explicit ActivePageStack(QWidget* parent = nullptr);
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
+};
 
 // Barre horizontale responsive : aligne un groupe a gauche et un groupe a
 // droite sur une ligne si la place le permet, sinon replie les controles sur

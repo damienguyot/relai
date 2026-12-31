@@ -31,12 +31,16 @@
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSlider>
 #include <QSpinBox>
+#include <QSplitter>
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QVBoxLayout>
 #include <QWidget>
 
 #include <cstdio>
@@ -312,6 +316,8 @@ bool testVideoAndFullscreen(ViewerTestContext& ctx) {
     check(overlayGuard.isNull() || !overlayGuard->isVisible(), "overlay retire apres clic sur quitter");
     check(video->parentWidget() != overlay && ctx.page->page()->isAncestorOf(video),
           "viewer restaure dans la page Stream");
+    check(video->parentWidget() && video->parentWidget()->layout() != nullptr,
+          "viewer restaure dans son contenu defilable");
     check(video->isVisible(), "viewer visible apres restauration");
     return true;
 }
@@ -813,6 +819,109 @@ void testMyStreamInteractions(ViewerTestContext& ctx) {
           "onglet Parametres de mon stream retire a la fin du partage");
 }
 
+void testCollapsibleContainers() {
+    {
+        ScrollPage scroll;
+        auto* content = new QWidget;
+        content->setMinimumHeight(700);
+        scroll.setWidget(content);
+        scroll.resize(320, 120);
+        scroll.show();
+        QCoreApplication::processEvents();
+        check(scroll.minimumSizeHint() == QSize(0, 0), "ScrollPage peut etre compressee");
+        check(scroll.verticalScrollBar()->maximum() > 0, "ScrollPage affiche un ascenseur quand le contenu depasse");
+        scroll.hide();
+    }
+    {
+        ActivePageStack stack;
+        auto* compact = new QWidget;
+        compact->setMinimumHeight(40);
+        auto* tall = new QWidget;
+        tall->setMinimumHeight(700);
+        stack.addWidget(compact);
+        stack.addWidget(tall);
+        stack.setCurrentWidget(compact);
+        QCoreApplication::processEvents();
+        check(stack.minimumSizeHint().height() >= 40 && stack.minimumSizeHint().height() < 700,
+              "ActivePageStack ignore la hauteur de la page cachee");
+        stack.setCurrentWidget(tall);
+        QCoreApplication::processEvents();
+        check(stack.minimumSizeHint().height() >= 700, "ActivePageStack suit la page courante");
+        stack.hide();
+    }
+    {
+        QSplitter splitter(Qt::Vertical);
+        auto* pane = new CollapsiblePane;
+        auto* paneLayout = new QVBoxLayout(pane);
+        paneLayout->setContentsMargins(0, 0, 0, 0);
+        auto* scroll = new ScrollPage(pane);
+        auto* content = new QWidget;
+        content->setMinimumHeight(700);
+        scroll->setWidget(content);
+        paneLayout->addWidget(scroll);
+        auto* chat = new QWidget;
+        splitter.addWidget(pane);
+        splitter.addWidget(chat);
+        splitter.resize(600, 700);
+        splitter.show();
+        QCoreApplication::processEvents();
+        splitter.setSizes(QList<int>{60, 640});
+        QCoreApplication::processEvents();
+        check(pane->minimumSizeHint() == QSize(0, 0) && pane->sizePolicy().verticalPolicy() == QSizePolicy::Expanding,
+              "CollapsiblePane ne fixe aucun plancher de taille");
+        check(pane->height() <= 90 && chat->height() >= 580, "le splitter reduit le panneau et agrandit le chat");
+        splitter.hide();
+    }
+}
+
+void testScrollableStreamPages() {
+    ViewerTestContext ctx;
+    initViewerPage(ctx, 0);
+    auto* stack = ctx.page->page()->findChild<QStackedWidget*>(QStringLiteral("relaiStreamStack"));
+    auto* tabs = ctx.page->page()->findChild<QTabBar*>(QStringLiteral("relaiStreamTabBar"));
+    check(dynamic_cast<ActivePageStack*>(stack) != nullptr, "la page Stream utilise ActivePageStack");
+    auto* playerScroll = stack ? dynamic_cast<ScrollPage*>(stack->currentWidget()) : nullptr;
+    check(playerScroll != nullptr, "la page lecteur est defilable");
+    if (playerScroll) {
+        ctx.host.resize(800, 190);
+        ctx.page->page()->setGeometry(ctx.host.rect());
+        QCoreApplication::processEvents();
+        check(playerScroll->verticalScrollBar()->maximum() > 0,
+              "le lecteur defile quand la page est compressee");
+    }
+    if (tabs) {
+        tabs->setCurrentIndex(0);
+        QCoreApplication::processEvents();
+    }
+    auto* listScroll = stack ? dynamic_cast<ScrollPage*>(stack->currentWidget()) : nullptr;
+    check(listScroll != nullptr, "la page liste des streams est defilable");
+    if (listScroll) {
+        check(listScroll->verticalScrollBar()->maximum() > 0,
+              "la liste des streams defile quand la page est compressee");
+    }
+    ctx.host.resize(1000, 700);
+    ctx.page->page()->setGeometry(ctx.host.rect());
+    QCoreApplication::processEvents();
+    ctx.state[QStringLiteral("publishActive")] = true;
+    ctx.state[QStringLiteral("publishStatus")] = QStringLiteral("En direct");
+    updateStreamPage(ctx.page, ctx.state);
+    QCoreApplication::processEvents();
+    auto* myPage = ctx.page->page()->findChild<QWidget*>(QStringLiteral("relaiMyStreamPage"));
+    auto* myTabs = ctx.page->page()->findChild<QTabWidget*>(QStringLiteral("relaiMyStreamTabs"));
+    auto* myScroll = dynamic_cast<ScrollPage*>(myPage);
+    auto* settingsScroll = myTabs ? dynamic_cast<ScrollPage*>(myTabs->widget(0)) : nullptr;
+    check(myScroll != nullptr && stack && stack->currentWidget() == myPage,
+          "la page Parametres de mon stream reste active et defilable");
+    check(settingsScroll != nullptr, "l'onglet Reglages est defilable");
+    if (settingsScroll) {
+        ctx.host.resize(800, 190);
+        ctx.page->page()->setGeometry(ctx.host.rect());
+        QCoreApplication::processEvents();
+        check(settingsScroll->verticalScrollBar()->maximum() > 0,
+              "l'onglet Reglages defile quand la page est compressee");
+    }
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -820,6 +929,7 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv);
     i18n::setPreference(QStringLiteral("fr"));
     testStreamTabLabels();
+    testCollapsibleContainers();
 
     QTemporaryDir testDataDir;
     g_testDataDir = testDataDir.path();
@@ -855,6 +965,7 @@ int main(int argc, char** argv) {
     testMyStreamLayout(ctx);
     testMyStreamStatsAndLogs(ctx, g_testDataDir);
     testMyStreamInteractions(ctx);
+    testScrollableStreamPages();
 
     std::printf("RESULT failures=%d\n", failures);
     return failures ? 1 : 0;

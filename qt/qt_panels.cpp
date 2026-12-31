@@ -24,6 +24,7 @@
 #include "stream_tab_label.h"
 #include "theme.h"
 #include "toolbar_actions.h"
+#include "widgets.h"
 
 namespace {
 
@@ -41,17 +42,6 @@ public:
 private:
     QPointer<QWidget> container_;
     QPointer<QWidget> pane_;
-};
-
-// Panneau droit sans largeur minimale imposee au splitter TS3 : le contenu
-// s'adapte (barres responsives) et se replie quand le panneau est etroit.
-class PaneWidget : public QWidget {
-public:
-    explicit PaneWidget(QWidget* parent) : QWidget(parent) {}
-    QSize minimumSizeHint() const override {
-        const QSize base = QWidget::minimumSizeHint();
-        return QSize(0, base.height());
-    }
 };
 
 struct Injection {
@@ -120,7 +110,7 @@ bool injectServerView(QWidget* serverView) {
               .arg(oldLayout ? oldLayout->count() : -1));
 
     const Theme theme = resolveTheme(infoFrame, container);
-    auto* pane = new PaneWidget(container);
+    auto* pane = new CollapsiblePane(container);
     pane->setObjectName("RelaiRightPaneInternal");
     pane->setAttribute(Qt::WA_StyledBackground, true);
     // Les onglets gardent le style natif de TS3 (QSS du theme) : on ne
@@ -151,22 +141,29 @@ bool injectServerView(QWidget* serverView) {
     tabLay->addStretch(1);
     root->addWidget(tabRow);
 
-    auto* stack = new QStackedWidget(pane);
+    auto* stack = new ActivePageStack(pane);
     stack->setObjectName("relaiStack");
     root->addWidget(stack, 1);
 
-    // Page Informations : heberge l'InfoFrame existant de TS3.
-    auto* infoPage = new QWidget(stack);
+    // Page Informations : heberge l'InfoFrame existant de TS3 dans une page
+    // defilable, sans imposer sa hauteur minimale au panneau.
+    auto* infoPage = new ScrollPage(stack);
     infoPage->setObjectName("RelaiInfoPage");
-    auto* infoLay = new QVBoxLayout(infoPage);
+    auto* infoContent = new QWidget;
+    infoContent->setObjectName("RelaiInfoContent");
+    auto* infoLay = new QVBoxLayout(infoContent);
     infoLay->setContentsMargins(0, 0, 0, 0);
     infoLay->setSpacing(0);
     infoLay->addWidget(infoFrame);
+    infoPage->setWidget(infoContent);
     infoFrame->show();
     stack->addWidget(infoPage);
 
     StreamPageUi* streamUi = createStreamPage(stack, theme);
-    stack->addWidget(streamUi->page());
+    auto* streamScroll = new ScrollPage(stack);
+    streamScroll->setObjectName("RelaiStreamPageScroll");
+    streamScroll->setWidget(streamUi->page());
+    stack->addWidget(streamScroll);
     s_uiLanguage = i18n::activeLanguage();
 
     tabs->addTab(makeTabIcon("info", theme), trText("Informations"));

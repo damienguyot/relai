@@ -108,7 +108,7 @@ QWidget* StreamPageUi::buildPage(QWidget* parent) {
     tabLay->addWidget(optionsBtn_, 0, Qt::AlignVCenter);
     root->addWidget(tabRow);
 
-    stack_ = new QStackedWidget(page);
+    stack_ = new ActivePageStack(page);
     stack_->setObjectName("relaiStreamStack");
     root->addWidget(stack_, 1);
 
@@ -167,9 +167,11 @@ QWidget* StreamPageUi::buildPage(QWidget* parent) {
 }
 
 QWidget* StreamPageUi::buildListPage(QWidget* parent) {
-    auto* page = new QWidget(parent);
-    page->setObjectName("relaiStreamContent");
-    page->setAttribute(Qt::WA_StyledBackground, true);
+    auto* scroll = new ScrollPage(parent);
+    scroll->setObjectName(QStringLiteral("relaiStreamContent"));
+    scroll->setAttribute(Qt::WA_StyledBackground, true);
+    auto* page = new QWidget;
+    page->setObjectName(QStringLiteral("relaiStreamListContent"));
     auto* lay = new QVBoxLayout(page);
     lay->setContentsMargins(16, 14, 16, 16);
     lay->setSpacing(10);
@@ -264,13 +266,16 @@ QWidget* StreamPageUi::buildListPage(QWidget* parent) {
         if (acceptBtn_ && acceptBtn_->isEnabled())
             acceptBtn_->click();
     });
-    return page;
+    scroll->setWidget(page);
+    return scroll;
 }
 
 QWidget* StreamPageUi::buildPlayerPage(StreamTab& tab, QWidget* parent) {
-    auto* page = new QWidget(parent);
-    page->setObjectName("relaiStreamContent");
-    page->setAttribute(Qt::WA_StyledBackground, true);
+    auto* scroll = new ScrollPage(parent);
+    scroll->setObjectName(QStringLiteral("relaiStreamContent"));
+    scroll->setAttribute(Qt::WA_StyledBackground, true);
+    auto* page = new QWidget;
+    page->setObjectName("relaiPlayerPage");
     auto* lay = new QVBoxLayout(page);
     lay->setContentsMargins(14, 12, 14, 12);
     lay->setSpacing(0);
@@ -288,7 +293,8 @@ QWidget* StreamPageUi::buildPlayerPage(StreamTab& tab, QWidget* parent) {
             enterFullscreen(tabId);
     });
     lay->addWidget(tab.video, 1);
-    return page;
+    scroll->setWidget(page);
+    return scroll;
 }
 
 void StreamPageUi::sendCommand(const QString& cmd, const QJsonObject& payload) {
@@ -740,7 +746,8 @@ void StreamPageUi::enterFullscreen(const QString& tabId) {
             fullscreen_.exit();
         return;
     }
-    fullscreen_.enter(host, tabId, tab->page, tab->video, theme_);
+    QWidget* playerContent = tab->video->parentWidget();
+    fullscreen_.enter(host, tabId, playerContent ? playerContent : tab->page.data(), tab->video, theme_);
 }
 
 void StreamPageUi::openShareDialog() {

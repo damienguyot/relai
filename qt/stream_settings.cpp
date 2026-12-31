@@ -21,25 +21,29 @@
 #include "stream_options.h"
 
 QWidget* StreamPageUi::buildMyStreamPage(QWidget* parent) {
-    auto* page = new QWidget(parent);
+    auto* page = new ScrollPage(parent);
     page->setObjectName(QStringLiteral("relaiMyStreamPage"));
     page->setAttribute(Qt::WA_StyledBackground, true);
-    auto* lay = new QVBoxLayout(page);
+    auto* content = new QWidget;
+    content->setObjectName(QStringLiteral("relaiMyStreamContent"));
+    auto* lay = new QVBoxLayout(content);
     lay->setContentsMargins(16, 14, 16, 16);
     lay->setSpacing(10);
 
-    auto* title = new QLabel(trText("Paramètres de mon stream"), page);
+    auto* title = new QLabel(trText("Paramètres de mon stream"), content);
     title->setObjectName(QStringLiteral("relaiStreamSection"));
     lay->addWidget(title);
-    myStreamStatusLabel_ = new QLabel(page);
+    myStreamStatusLabel_ = new QLabel(content);
     myStreamStatusLabel_->setObjectName(QStringLiteral("relaiStreamMuted"));
     myStreamStatusLabel_->setTextFormat(Qt::PlainText);
     lay->addWidget(myStreamStatusLabel_);
 
-    auto* tabs = new QTabWidget(page);
+    auto* tabs = new QTabWidget(content);
     tabs->setObjectName(QStringLiteral("relaiMyStreamTabs"));
     myStreamTabs_ = tabs;
-    auto* settingsPage = new QWidget(tabs);
+    auto* settingsScroll = new ScrollPage(tabs);
+    settingsScroll->setObjectName(QStringLiteral("relaiMyStreamSettingsScroll"));
+    auto* settingsPage = new QWidget;
     settingsPage->setObjectName(QStringLiteral("relaiMyStreamSettingsPage"));
     auto* settingsLay = new QVBoxLayout(settingsPage);
     settingsLay->setContentsMargins(12, 12, 12, 12);
@@ -76,20 +80,20 @@ QWidget* StreamPageUi::buildMyStreamPage(QWidget* parent) {
     myStreamViewerLimit_->setSpecialValueText(trText("Illimité"));
     addRow(2, trText("Limite de spectateurs"), myStreamViewerLimit_);
 
-    myStreamBitrate_ = new QSpinBox(page);
+    myStreamBitrate_ = new QSpinBox(settingsPage);
     myStreamBitrate_->setObjectName(QStringLiteral("relaiMyStreamBitrate"));
     myStreamBitrate_->setRange(kStreamBitrateMinKbps, kStreamBitrateMaxKbps);
     myStreamBitrate_->setSingleStep(kStreamBitrateStepKbps);
     myStreamBitrate_->setSuffix(trText(" kbps"));
     addRow(3, trText("Débit vidéo"), myStreamBitrate_);
 
-    myStreamFps_ = new QComboBox(page);
+    myStreamFps_ = new QComboBox(settingsPage);
     myStreamFps_->setObjectName(QStringLiteral("relaiMyStreamFps"));
     for (const StreamIntOption& opt : kStreamFpsOptions)
         myStreamFps_->addItem(QString::fromLatin1(opt.label), opt.value);
     addRow(4, trText("Images par seconde"), myStreamFps_);
 
-    myStreamResolution_ = new QComboBox(page);
+    myStreamResolution_ = new QComboBox(settingsPage);
     myStreamResolution_->setObjectName(QStringLiteral("relaiMyStreamResolution"));
     for (const StreamTextOption& opt : kStreamResolutionOptions)
         myStreamResolution_->addItem(trText(opt.label), QString::fromLatin1(opt.value));
@@ -144,8 +148,9 @@ QWidget* StreamPageUi::buildMyStreamPage(QWidget* parent) {
     reqRow->addStretch(1);
     settingsLay->addLayout(reqRow);
     settingsLay->addStretch(1);
+    settingsScroll->setWidget(settingsPage);
 
-    tabs->addTab(settingsPage, trText("Réglages"));
+    tabs->addTab(settingsScroll, trText("Réglages"));
     myStreamStatsPage_ = new StreamStatsPage(theme_, tabs);
     tabs->addTab(myStreamStatsPage_, trText("Statistiques"));
     tabs->addTab(buildMyStreamDebugTab(tabs), trText("Logs"));
@@ -156,6 +161,7 @@ QWidget* StreamPageUi::buildMyStreamPage(QWidget* parent) {
             refreshMyStreamDebugLog();
     });
     lay->addWidget(tabs, 1);
+    page->setWidget(content);
 
     auto schedule = [this]() {
         if (!updatingMyStream_ && myStreamApplyTimer_)
